@@ -58,12 +58,6 @@ function mount(app, sec, io, db) {
   });
   const card = (u) => ({ id: u._id, username: u.username, avatarUrl: u.avatarUrl || '', isOnline: !!u.isOnline });
 
-  app.get('/jex-live.js', (req, res) => {
-    res.setHeader('Cache-Control', 'no-cache');
-    res.type('application/javascript');
-    res.sendFile(path.join(__dirname, 'jex-live.js'));
-  });
-
   // ── Profil public d'un autre utilisateur ──
   app.get('/api/profile/u/:username', sec.requireAuth, async (req, res) => {
     try {

@@ -238,7 +238,7 @@ function securityHeaders(req, res, next) {
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://unpkg.com",
       "font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net",
       "img-src 'self' data: blob: https:",
-      "media-src 'self' https:",
+      "media-src 'self' https: blob:",
       "connect-src 'self' wss: ws: https://www.googleapis.com https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com https://fcm.googleapis.com",
       "worker-src 'self' blob:",
       "frame-src https://www.youtube-nocookie.com https://player.vimeo.com",

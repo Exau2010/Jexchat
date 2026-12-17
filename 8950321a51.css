@@ -1,0 +1,31 @@
+
+.pf{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;max-width:480px;margin:auto;background:#fff;color:#111;font-size:13px;box-shadow:0 0 0 100vmax #0006}
+.pf[hidden],.pf [hidden]{display:none!important}
+.pf button{border:0;background:none;color:inherit;padding:0;cursor:pointer;font:inherit}
+.pf svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pf-top{display:flex;align-items:center;gap:16px;padding:12px 14px;font-size:16px}
+.pf-sc{flex:1;overflow-y:auto}
+.pf-head{padding:0 14px}
+.pf-ring{width:72px;height:72px;border-radius:50%;padding:3px;background:linear-gradient(45deg,#f9b233,#e6366f,#7b2ff7)}
+.pf-ring img,.pf-hl img,.pf-u img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#d6d6d6}
+.pf-head p{margin:6px 0 12px;line-height:1.35}.pf-head a{color:#1d4f80}
+.pf-btns{display:flex;gap:8px}.pf .pf-btns button{flex:1;border:1px solid #ccc;border-radius:5px;padding:6px}.pf .pf-btns button:last-child{flex:none;padding:3px 6px}
+.pf-hl{display:flex;gap:12px;overflow-x:auto;padding:16px 14px 8px}.pf-hl button{flex:none;width:52px;font-size:11px;text-align:center}
+.pf-hl span{display:grid;place-items:center;width:52px;height:52px;margin-bottom:4px;border-radius:50%}.pf-hl .add{border:1.5px solid #111;font-size:26px}
+.pf-tabs{position:sticky;top:0;z-index:2;display:flex;background:#fff}.pf .pf-tabs button{flex:1;display:grid;place-items:center;padding:10px;color:#999}.pf .pf-tabs button.on{color:#111}
+.pf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:0 3px 3px}.pf-grid img{width:100%;aspect-ratio:1;object-fit:cover;background:#d6d6d6;cursor:pointer}
+.pf-nav{display:flex;justify-content:space-around;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));background:#fff}
+@media(max-width:700px){.pf{bottom:calc(80px + env(safe-area-inset-bottom,0px));box-shadow:none}.pf:has(.pf-st){bottom:0}
+body.jx-prof .left-sidebar{background:#fff!important;border-top:1px solid #e5ecf5!important}}
+.pf-sh{position:absolute;inset:0;z-index:8;display:flex;align-items:flex-end;background:#0006;color:#111}
+.pf-sh>div{width:100%;max-height:80%;overflow:auto;padding:10px;background:#fff;border-radius:18px 18px 0 0}
+.pf .pf-sh button,.pf-sh a{display:block;width:100%;padding:13px;text-align:center;font-size:15px}.pf-sh p{margin:8px;text-align:center}
+.pf-sh input{width:100%;padding:11px;border:1px solid #ccc;border-radius:10px;font-size:16px}
+.pf-u{display:flex;align-items:center;gap:10px;padding:8px 10px}.pf-u img{width:40px;height:40px}.pf-u button{margin-left:auto}
+.pf-photo{width:100%;aspect-ratio:4/5;object-fit:cover;background:#d6d6d6;display:block}
+.pf-act{display:flex;gap:14px;padding:10px 14px 4px}.pf-act button:last-child{margin-left:auto}.pf .on-like svg{fill:#ef4565;stroke:#ef4565}.pf .saved svg{fill:#111}
+.pf-txt{padding:0 14px 14px;line-height:1.6}
+.pf-st{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:#444 center/cover;color:#fff}
+.pf-bars{display:flex;gap:6px;padding:10px 10px 0}.pf-bars i{flex:1;height:2px;background:#fff6}.pf-bars i.on{background:#fff}
+.pf-st .pf-u button{margin-left:auto}.pf-tap{flex:1}
+.pf-send{display:flex;gap:12px;padding:10px;align-items:center}.pf-send input{flex:1;min-width:0;border:1px solid #fff;border-radius:22px;background:#0003;color:#fff;padding:10px 14px;font-size:16px}.pf-send input::placeholder{color:#fff}

@@ -112,7 +112,7 @@ app.use(cookieParser());
 // Les réponses de l'API ne doivent JAMAIS être mises en cache (statuts « en ligne », « vu à… », conversations) : sinon le navigateur/proxy rejoue d'anciennes données.
 app.use('/api', (req, res, next) => { if (req.method === 'GET') res.setHeader('Cache-Control', 'no-store'); next(); });
 // Serve static files (CSS, JS frontend, logo)
-const staticFiles = ['/style.css', '/script.js', '/logo.png', '/jexchat.css', '/app.js', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/jexai.css', '/jexai-widget.js', '/jexai-logo.png', '/story-desktop.css', '/story-desktop.js', '/story-editor.js','/bg-data.js','/bg-p0.jpg','/bg-p1.jpg','/bg-p2.jpg','/bg-p3.jpg','/bg-p4.jpg','/bg-p5.jpg','/bgt-p0.jpg','/bgt-p1.jpg','/bgt-p2.jpg','/bgt-p3.jpg','/bgt-p4.jpg','/bgt-p5.jpg'];
+const staticFiles = ['/style.css', '/script.js', '/logo.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
 staticFiles.forEach(file => {
   app.get(file, (req, res) => {
     // CSS/JS : revalidation à chaque chargement (ETag → réponse 304 très légère). Avant : max-age=3600,
@@ -130,11 +130,15 @@ app.get('/manifest.webmanifest', (req, res) => {
   res.sendFile(path.join(__dirname, 'manifest.webmanifest'));
 });
 
+// Fichiers hachés du design, à la racine : seuls les noms « 10 caractères hexa » sont servis (jamais le code serveur).
+app.get(/^\/[0-9a-f]{10}\.(js|css|png|jpg|webp|mp3|glb|woff2?|svg|gif|mp4|json)$/, (req, res) =>
+  res.sendFile(path.join(__dirname, req.path), { maxAge: '1y', immutable: true }, (err) => { if (err && !res.headersSent) res.status(404).end(); }));
 app.use(sec.apiLimiter);
 protoApi.early(app, sec, db);
 
 // JexAi (module additif) : POST /api/jexai, GET /api/jexai/status
 require('./jexai.js').mount(app, sec);
+require('./news-youtube.js').mount(app, sec); // News YouTube + liaison du nouveau design
 require('./reels.js').mount(app, sec); // page Reels (vidéos courtes) : GET /api/reels, POST /api/reels/event
 
 // Remarque : style.css et script.js (ancienne interface) restent servis

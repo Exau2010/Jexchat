@@ -66,8 +66,8 @@ self.addEventListener('notificationclick', (event) => {
 // ─── Mode connexion instable : coquille de l'application gardée en cache ────────────────────
 // Réseau d'abord (toujours la dernière version quand la connexion marche), cache en secours quand
 // elle tombe : l'application s'ouvre même hors ligne. Jamais d'API ni de Socket.IO en cache.
-const SHELL_CACHE = 'jx-shell-v1';
-const SHELL_URLS = ['/', '/jexchat.css', '/app.js', '/icon-192.png', '/manifest.webmanifest'];
+const SHELL_CACHE = 'jx-shell-propre-1';
+const SHELL_URLS = ['/', '/jex-bridge.js', '/icon-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(caches.open(SHELL_CACHE).then((c) => Promise.allSettled(SHELL_URLS.map((u) => c.add(u)))).catch(() => {}));

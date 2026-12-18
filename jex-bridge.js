@@ -77,14 +77,15 @@ addEventListener('click', (e) => {
 /* ---- messages ---- */
 let frame = null;
 const inFrame = `(()=>{const api=parent.jxApi,me=parent.jxMe();
- const map=m=>({id:m.id,sender:String(m.senderId)===String(me.id)?'You':m.sender?.username||'',own:String(m.senderId)===String(me.id),text:m.content||m.url||'',time:parent.jxHm(m.createdAt)});
- const paint=renderConversation,send=sendMessage,done=new Set();const FK=/randomuser|unsplash|pexels|picsum/,bl=()=>document.querySelectorAll('img').forEach(i=>{if(FK.test(i.src))i.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='});new MutationObserver(bl).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});bl();
- async function load(id){const L=document.querySelector('.message-list,.conversation-body,main');L&&L.insertAdjacentHTML('afterbegin','<i class=jx-spin style="display:block;width:30px;height:30px;margin:40px auto;border-radius:50%;border:3px solid #dfe5f3;border-top-color:#2177ed;animation:jxs .8s linear infinite"></i>');if(id==='none'){return}const l=await api('GET','/api/conversations/'+id+'/messages?limit=50');const c=chats.find(x=>x.id===id);if(!c)return;c.messages=(l.messages||l).map(map);done.add(id);document.querySelectorAll('.jx-spin').forEach(x=>x.remove());paint();api('POST','/api/conversations/'+id+'/seen').catch(()=>{})}
+ const mine=m=>String(m.senderId)===String(me.id)||(m.sender&&m.sender.username===me.username),map=m=>({id:m.id,sender:mine(m)?'You':m.sender?.username||'',own:mine(m),text:m.content||m.url||'',time:parent.jxHm(m.createdAt)});
+ const paint=renderConversation,send=sendMessage,done=new Set();const sty=document.createElement('style');sty.textContent='@keyframes jxsh{to{background-position:-200% 0}}.jx-sk-msgs{padding:18px}.jx-b{display:block;height:38px;margin:14px 0;border-radius:18px;background:linear-gradient(90deg,#e8ecf5 25%,#f4f6fb 50%,#e8ecf5 75%) 0 0/200% 100%;animation:jxsh 1.2s linear infinite}.jx-b.r{margin-left:auto}';document.head.appendChild(sty);const FK=/randomuser|unsplash|pexels|picsum/,bl=()=>document.querySelectorAll('img').forEach(i=>{if(FK.test(i.src))i.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='});new MutationObserver(bl).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});bl();
+ const stream=()=>document.querySelector('.message-stream'),SK='<div class=jx-sk-msgs>'+[0,1,0,1,0].map((r,n)=>'<i class="jx-b '+(r?'r':'')+'" style="width:'+(40+n*9)+'%"></i>').join('')+'</div>';
+ async function load(id){if(id==='none')return;const st=stream();if(st)st.innerHTML=SK;let l;try{l=await api('GET','/api/conversations/'+id+'/messages?limit=50')}catch(e){const s2=stream();if(s2)s2.innerHTML='<p style="text-align:center;color:#888;margin:30px">Impossible de charger les messages : '+(e.message||'erreur')+'</p>';throw e}const c=chats.find(x=>x.id===id);if(!c)return;c.messages=(Array.isArray(l)?l:l.messages||[]).map(map);done.add(id);paint();api('POST','/api/conversations/'+id+'/seen').catch(()=>{})}
  renderConversation=function(k){paint(k);const c=currentChat();if(c&&!done.has(c.id))load(c.id).catch(()=>{done.delete(c.id)})};
  sendMessage=function(t){t=t.trim();if(!t)return;const c=currentChat();if(c.id==='none'){send(t);const h=c.messages.filter(m=>m.text).slice(-20).map(m=>({role:m.own?'user':'assistant',content:m.text.slice(0,4000)}));api('POST','/api/jexai',{messages:h}).then(r=>r.reply).catch(e=>e.message).then(x=>{c.messages.push({sender:'JexAi',own:false,text:x,time:parent.jxHm(Date.now())});paint()});return}api('POST','/api/conversations/'+c.id+'/messages',{content:t,type:'text',clientId:'n'+Date.now()+Math.random().toString(36).slice(2,8)}).then(()=>send(t)).catch(e=>showToast(e.message,'info'))};
  window.jxIncoming=m=>{const id=String(m.conversationId),c=chats.find(x=>x.id===id);if(!c)return sync();if(m.sender?.username===me.username)return;c.messages.push(map(m));c.preview=m.content||'';renderChats();if(c===currentChat())paint()};
- async function sync(){const l=await api('GET','/api/conversations');
-  if(!l.length)return;chats.splice(0,chats.length,...l.map(c=>({id:String(c.id),name:c.name,status:c.type==='group'?c.members.length+' membres':'',initials:c.name.slice(0,2).toUpperCase(),isGroup:c.type==='group',time:c.lastMessage?.createdAt?parent.jxHm(c.lastMessage.createdAt):'',preview:c.lastMessage?.content||'',unread:c.unreadCount>0,messages:[]})));
+ async function sync(){const l=await(parent.jxConvs||api('GET','/api/conversations'));parent.jxConvs=null;
+  if(!l.length)return;chats.splice(0,chats.length,...l.map(c=>{c.name=c.name||c.otherUser?.username||((c.members||[]).find(m=>String(m.id)!==String(me.id))||{}).username||'Discussion';return c}).map(c=>({id:String(c.id||c._id),name:c.name,status:c.type==='group'?(c.members||[]).length+' membres':'',initials:c.name.slice(0,2).toUpperCase(),isGroup:c.type==='group',time:c.lastMessage?.createdAt?parent.jxHm(c.lastMessage.createdAt):'',preview:c.lastMessage?.content||'',unread:c.unreadCount>0,messages:[]})));
   done.clear();activeChatId=chats[0].id;renderChats();renderConversation()}
  sync()})()`;
 function inject(f, code) { const s = f.contentDocument.createElement('script'); s.textContent = code; f.contentDocument.body.appendChild(s); }
@@ -152,12 +153,12 @@ addEventListener('click', async (e) => {
 const hist = [];
 window.jexAsk = async (t) => { hist.push({ role: 'user', content: t.slice(0, 4000) }); try { const r = await api('POST', '/api/jexai', { messages: hist.slice(-20) }); hist.push({ role: 'assistant', content: r.reply }); return r.reply; } catch (e) { return e.message; } };
 const st = document.createElement('style');
-st.textContent = '@keyframes jxs{to{transform:rotate(1turn)}}@keyframes jxp{50%{opacity:.45}}.jx-skel{height:190px;margin:12px 0;border-radius:18px;background:#e8ecf5;animation:jxp 1.2s infinite}.jx-spin{display:block;width:30px;height:30px;margin:40px auto;border-radius:50%;border:3px solid #dfe5f3;border-top-color:#2177ed;animation:jxs .8s linear infinite}';
+st.textContent = '@keyframes jxsh{to{background-position:-200% 0}}.jx-sk i,.jx-sk b,.jx-sk u,.jx-b{background:linear-gradient(90deg,#e8ecf5 25%,#f4f6fb 50%,#e8ecf5 75%) 0 0/200% 100%;animation:jxsh 1.2s linear infinite}.jx-sk{position:relative;padding:14px;margin:12px 0;border-radius:18px;background:#fff}.jx-sk i.c{display:block;width:42px;height:42px;border-radius:50%}.jx-sk b{display:block;height:12px;width:55%;margin:-30px 0 18px 54px;border-radius:6px}.jx-sk b.s{width:30%;margin-top:-4px;margin-bottom:22px}.jx-sk u{display:block;height:150px;border-radius:14px}';
 document.head.appendChild(st);
 const FAKE = /randomuser\.me|images\.unsplash|pexels\.com|picsum\.photos/;
 const blank = svg('');
 const clean = (root) => root.querySelectorAll('img[class*="avatar"],.avatar img,.profile-copy img,.account-avatar img').forEach((i) => { if (FAKE.test(i.src)) i.src = window.jxAv || blank; });
-clean(document); new MutationObserver(() => clean(document)).observe(document.body, { childList: true, subtree: true });
+let cq = 0; clean(document); new MutationObserver(() => { if (!cq) cq = requestAnimationFrame(() => { cq = 0; clean(document); }); }).observe(document.body, { childList: true, subtree: true });
 /* ---- démarrage ---- */
 window.jxApi = api; window.jxMe = () => me; window.jxHm = hm;
 (async () => {
@@ -166,11 +167,13 @@ window.jxApi = api; window.jxMe = () => me; window.jxHm = hm;
   catch (e) { if (e.status === 401 && sessionStorage.jx_ok) { sessionStorage.removeItem('jx_ok'); location.reload(); } return; }
   me = r.user || r;
   if (!sessionStorage.jx_ok) { sessionStorage.jx_ok = '1'; if (q('#jx')) return location.reload(); }
-  paintMe(await api('GET', '/api/me/profile').catch(() => ({}))); watchSettings();
+  window.jxConvs = api('GET', '/api/conversations').catch(() => []);
+  const prof = api('GET', '/api/me/profile').catch(() => ({}));
+  watchSettings();
   
   api('GET', '/api/posts?limit=50').then((l) => { window.jxMine = l.filter((p) => p.author?.username === me.username && p.mediaType === 'image').map((p) => p.mediaUrl); }).catch(() => {});
-  q('#feedContent')?.insertAdjacentHTML('afterbegin', '<div class="jx-skel"></div><div class="jx-skel"></div>');
-  await Promise.allSettled([feed(), loadStories()]); document.querySelectorAll('.jx-skel').forEach((x) => x.remove());
+  q('#feedContent')?.insertAdjacentHTML('afterbegin', '<div class="jx-skel jx-sk"><i class="c"></i><b></b><b class="s"></b><u></u></div><div class="jx-skel jx-sk"><i class="c"></i><b></b><b class="s"></b><u></u></div>');
+  await Promise.allSettled([feed(), loadStories(), prof.then(paintMe)]); document.querySelectorAll('.jx-skel').forEach((x) => x.remove());
   if (window.io) {
     const s = window.io({ withCredentials: true });
     s.on('new_message', (m) => frame?.contentWindow.jxIncoming?.(m.message || m));

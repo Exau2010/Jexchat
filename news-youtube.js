@@ -30,13 +30,15 @@ async function build() {
     live: v.snippet.liveBroadcastContent === 'live', description: (v.snippet.description || '').slice(0, 600),
   }));
 }
+const refresh = () => { if (!process.env.YOUTUBE_API_KEY || pending) return; pending = build().then((v) => { if (v.length) { cache = v; at = Date.now(); } }).catch((e) => console.warn('[News]', e.message)).finally(() => { pending = null; }); };
 exports.mount = (app, sec) => {
+  setTimeout(refresh, 2000); setInterval(refresh, 3 * 3600e3).unref?.(); // le cache est prêt avant la première visite
   app.get('/jex-bridge.js', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, 'jex-bridge.js')); });
   app.get('/api/news', sec.requireAuth, async (req, res) => {
     if (!process.env.YOUTUBE_API_KEY) return res.status(503).json({ error: 'Clé YouTube absente.' });
     try {
-      if (!cache || Date.now() - at > 3 * 3600e3) pending ||= build().then((v) => { if (v.length) { cache = v; at = Date.now(); } }).finally(() => { pending = null; });
-      if (!cache) await pending; else pending?.catch(() => {});
+      if (!cache) { refresh(); await pending; } else if (Date.now() - at > 3 * 3600e3) refresh();
+      res.setHeader('Cache-Control', 'private, max-age=300');
       res.json(cache || []);
     } catch (e) { console.warn('[News]', e.message); res.status(502).json({ error: 'News indisponibles.' }); }
   });

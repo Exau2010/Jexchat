@@ -131,7 +131,7 @@ app.get('/manifest.webmanifest', (req, res) => {
 });
 
 // Fichiers hachés du design, à la racine : seuls les noms « 10 caractères hexa » sont servis (jamais le code serveur).
-app.get(/^\/[0-9a-f]{10}\.(js|css|png|jpg|webp|mp3|glb|woff2?|svg|gif|mp4|json)$/, (req, res) =>
+app.get(/^\/[0-9a-f]{10}\.(js|css|png|jpg|webp|mp3|glb|woff2?|svg|gif|mp4|json|html)$/, (req, res) =>
   res.sendFile(path.join(__dirname, req.path), { maxAge: '1y', immutable: true }, (err) => { if (err && !res.headersSent) res.status(404).end(); }));
 app.use(sec.apiLimiter);
 protoApi.early(app, sec, db);

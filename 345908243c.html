@@ -1035,7 +1035,9 @@
       result = result.slice(0, window.__jxLim || (window.innerWidth <= 760 ? 12 : 24));
       const showShorts = state.view === 'home' && state.category === 'Tout' && !query;
       document.getElementById('shortsShelf').hidden = !showShorts;
-      document.getElementById('shortsRow').innerHTML = shorts.slice(0, 6).map(renderShortCard).join('');
+      const sRow = document.getElementById('shortsRow');
+      const sCols = Math.max(1, getComputedStyle(sRow).gridTemplateColumns.split(' ').length);
+      sRow.innerHTML = shorts.slice(0, window.innerWidth <= 760 ? 6 : sCols * 2).map(renderShortCard).join('');
       const firstCount = window.innerWidth <= 760 ? 1 : window.innerWidth <= 900 ? 2 : window.innerWidth <= 1450 ? 3 : 4;
       const first = showShorts ? result.slice(0, firstCount) : result;
       const rest = showShorts ? result.slice(firstCount) : [];
@@ -1650,5 +1652,6 @@
   document.addEventListener("click",stop,true);document.addEventListener("scroll",stop,true)}
  try{const c=JSON.parse(localStorage.getItem(KEY)||"null");if(c&&c.length)apply(c)}catch(e){}
  try{const list=await parent.jxApi("GET","/api/news");if(!list.length){if(L)end("Aucune vidéo disponible pour le moment.");return}try{localStorage.setItem(KEY,JSON.stringify(list.slice(0,60)))}catch(e){}apply(list)}
- catch(e){if(L)end("Impossible de charger les vidéos.")}})();</script><script>addEventListener("scroll",e=>{const t=e.target===document?document.scrollingElement:e.target;if(!t||!t.scrollHeight||window.__jxB)return;if(t.scrollTop+t.clientHeight>t.scrollHeight-700&&(window.__jxLim||0)<videos.length){window.__jxB=1;window.__jxLim=(window.__jxLim||(innerWidth<=760?12:24))+12;renderFeed();setTimeout(()=>{window.__jxB=0},300)}},true)</script></body>
+ catch(e){if(L)end("Impossible de charger les vidéos.")}})();</script><script>addEventListener("scroll",e=>{const t=e.target===document?document.scrollingElement:e.target;if(!t||!t.scrollHeight||window.__jxB)return;if(t.scrollTop+t.clientHeight>t.scrollHeight-700&&(window.__jxLim||0)<videos.length){window.__jxB=1;window.__jxLim=(window.__jxLim||(innerWidth<=760?12:24))+12;renderFeed();setTimeout(()=>{window.__jxB=0},300)}},true)</script><script>/*__jxShortsResize*/(function(){var t,c=0;addEventListener('resize',function(){clearTimeout(t);t=setTimeout(function(){var r=document.getElementById('shortsRow');if(!r)return;var n=getComputedStyle(r).gridTemplateColumns.split(' ').length;if(n!==c){c=n;try{renderFeed()}catch(e){}}},200)})})();</script>
+</body>
 </html>

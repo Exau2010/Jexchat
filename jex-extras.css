@@ -92,12 +92,7 @@
 .jx-box .story-image { filter: none; transform: none; }
 .jx-box:hover .story-image { transform: scale(1.07); }
 
-/* les 4 boîtes occupent toute la zone stories */
-#storiesStrip.jx-has {
-  display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; grid-auto-flow: row !important;
-  grid-auto-columns: auto !important; gap: 10px !important; overflow: visible !important;
-  width: 100% !important; margin: 0 0 14px !important; padding: 0 !important;
-}
-#storiesStrip.jx-has > :not(.jx-box) { display: none !important; }
-#storiesStrip.jx-has > .jx-box { width: auto !important; max-height: none !important; aspect-ratio: 3 / 4; min-height: 150px; }
-@media (max-width: 700px) { #storiesStrip.jx-has { gap: 6px !important; } #storiesStrip.jx-has > .jx-box { min-height: 130px; } }
+/* les 4 boîtes : toujours à droite des stories (la boîte "Add Story" reste en premier,
+   une nouvelle story se place juste après elle et pousse les boîtes vers la droite) */
+#storiesStrip > .jx-box { order: 1000; width: auto; min-height: 150px; }
+#storiesStrip > .story-add { order: -1; }

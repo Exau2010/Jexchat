@@ -12,7 +12,7 @@
 
   const hashOf = (str) => {
     let h = 2166136261;
-    for (const ch of String(str).toLowerCase()) {
+    for (const ch of String(str).trim().replace(/^@/, '').toLowerCase()) {
       h ^= ch.codePointAt(0);
       h = Math.imul(h, 16777619);
     }
@@ -89,7 +89,7 @@
     const inWrap = img.parentElement && img.parentElement.classList.contains('jx-av');
 
     if (raw.startsWith(PREFIX)) {
-      const name = decodeURIComponent(raw.slice(PREFIX.length)) || '?';
+      const name = (decodeURIComponent(raw.slice(PREFIX.length)) || '?').trim().replace(/^@/, '');
       if (inWrap) {                                   // même avatar déjà en place ?
         if (img.dataset.jxdone === name) return;
         const w = img.parentElement;                  // le nom a changé : on refait
@@ -189,5 +189,5 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   // les stories se redessinent parfois (bridge) : on vérifie aussi un instant
-  let tries = 0; const t = setInterval(() => { addBoxes(); if (++tries > 20) clearInterval(t); }, 500);
+  setInterval(addBoxes, 700);                         // filet de sécurité : les boîtes sont toujours là
 })();

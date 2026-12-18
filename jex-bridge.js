@@ -107,7 +107,7 @@ const inFrame = `(()=>{const api=parent.jxApi,me=parent.jxMe();
   if(!Array.isArray(l)){if(tries<3)return setTimeout(()=>sync(tries+1),1200*(tries+1));l=[]}
   const keep=activeChatId;
   if(!l.length){chats.splice(0,chats.length,NONE());activeChatId='none';renderChats();paint();window.jxSkOff&&window.jxSkOff();return}
-  chats.splice(0,chats.length,...l.map(c=>{const o=c.otherUser||(c.members||[]).find(m=>String(m.id)!==String(me.id))||{};return{id:String(c.id||c._id),name:c.name||o.username||'Discussion',avatar:c.type==='group'?'':(o.avatarUrl||''),status:c.type==='group'?(c.members||[]).length+' membres':(o.isOnline?'En ligne':'Hors ligne'),initials:(c.name||o.username||'?').slice(0,2).toUpperCase(),uname:o.username||'',isGroup:c.type==='group',time:c.lastMessage&&c.lastMessage.createdAt?parent.jxHm(c.lastMessage.createdAt):'',preview:c.lastMessage&&c.lastMessage.content||'',unread:c.unreadCount>0,messages:[]}}));
+  chats.splice(0,chats.length,...l.map(c=>{const o=c.otherUser||(c.members||[]).find(m=>String(m.id)!==String(me.id))||{};return{id:String(c.id||c._id),name:c.name||o.username||'Discussion',avatar:c.type==='group'?'':(o.avatarUrl||(o.username?'jxav:'+encodeURIComponent(o.username):'')),status:c.type==='group'?(c.members||[]).length+' membres':(o.isOnline?'En ligne':'Hors ligne'),initials:(c.name||o.username||'?').slice(0,2).toUpperCase(),uname:o.username||'',isGroup:c.type==='group',time:c.lastMessage&&c.lastMessage.createdAt?parent.jxHm(c.lastMessage.createdAt):'',preview:c.lastMessage&&c.lastMessage.content||'',unread:c.unreadCount>0,messages:[]}}));
   done.clear();activeChatId=chats.some(c=>c.id===keep)?keep:chats[0].id;renderChats();renderConversation();window.jxSkOff&&window.jxSkOff()}
  (()=>{const l=document.getElementById('chatList');if(!l||!l.parentNode)return;const st=document.createElement('style');st.textContent='@keyframes jxs{to{background-position:-200% 0}}.jx-ms{display:flex;gap:10px;align-items:center;padding:10px 6px}.jx-ms i{width:40px;height:40px;border-radius:50%;flex:none}.jx-ms b{display:block;height:11px;border-radius:6px;margin:6px 0;width:70%}.jx-ms i,.jx-ms b{background:linear-gradient(90deg,#e8ecf5 25%,#f4f6fb 50%,#e8ecf5 75%) 0 0/200% 100%;animation:jxs .9s linear infinite}.jx-ms b+b{width:45%}';document.head.appendChild(st);const k=document.createElement('div');k.id='jxSk';k.innerHTML=Array(8).join('<div class="jx-ms"><i></i><div style="flex:1"><b></b><b></b></div></div>');l.parentNode.insertBefore(k,l);l.style.display='none';window.jxSkOff=()=>{const e=document.getElementById('jxSk');if(e)e.remove();l.style.display=''};setTimeout(()=>window.jxSkOff(),6000)})();
  sync()})()`;
@@ -140,7 +140,7 @@ addEventListener('click', (e) => { if (e.target.closest('[data-j="all"]')) api('
 
 /* ---- profil, réglages, déconnexion ---- */
 function paintMe(p) {
-  window.jxAv = me.avatarUrl || p.avatarUrl || window.jxAv;
+  window.jxAv = me.avatarUrl || p.avatarUrl || 'jxav:' + encodeURIComponent(me.username || '?');
   const name = p.name || me.username;
   rawSet.call(localStorage, 'jx-set', JSON.stringify({ ...JSON.parse(localStorage.getItem('jx-set') || '{}'), name, handle: me.username, bio: p.bio || '', loc: p.loc || '', site: p.site || '' }));
   window.jxSet?.({ name, handle: me.username, bio: p.bio || '', loc: p.loc || '', site: p.site || '' });

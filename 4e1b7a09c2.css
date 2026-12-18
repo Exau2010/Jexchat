@@ -5,13 +5,13 @@
 .post-card{border-bottom-color:transparent!important;margin-bottom:6px}
 .post-feedback,.request-row,.setting-row,.modal-person,.account-menu-heading{border-bottom-color:transparent!important}
 @media(min-width:701px){
- .left-sidebar .nav-link{gap:15px;border-radius:14px;transition:background .2s}
+ .left-sidebar .nav-link{gap:14px;margin:5px 0;transition:none}
  .left-sidebar .nav-link .icon{display:none!important}
- .left-sidebar .nav-link .nav-label{font-size:17px;font-weight:600}
- .left-sidebar .nav-link::before{content:"";flex:none;width:42px;height:42px;background:var(--ic) center/contain no-repeat;filter:drop-shadow(0 3px 5px #1b2a4a26);transition:transform .3s cubic-bezier(.3,1.6,.5,1),filter .3s}
- .left-sidebar .nav-link:hover{background:#f3f6fc}
- .left-sidebar .nav-link:hover::before{transform:translateY(-2px) scale(1.14);filter:drop-shadow(0 8px 8px #1b2a4a33)}
- .left-sidebar .nav-link.is-active{background:#e9f1ff}
+ .left-sidebar .nav-link .nav-label{font-size:15.5px;font-weight:600}
+ .left-sidebar .nav-link::before{content:"";flex:none;width:35px;height:35px;background:var(--ic) center/contain no-repeat;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+ .left-sidebar .nav-link:hover::before{transform:translateY(-2px) scale(1.12)}
+ .left-sidebar .nav-link,.left-sidebar .nav-link:hover,.left-sidebar .nav-link.is-active{background:transparent!important;box-shadow:none!important}
+ .left-sidebar .nav-link.is-active .nav-label{color:#1668e8;font-weight:700}
  .left-sidebar .nav-link[data-nav=home]{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%234db0ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%231668e8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill=%22url%28%23g%29%22 d=%22M24 4.500 3.500 22.300c-1.100.9-.5 2.700.9 2.700H9v15a3.500 3.500 0 0 0 3.500 3.500H19V31h10v12.500h6.500A3.500 3.500 0 0 0 39 40V25h4.600c1.400 0 2-1.800.9-2.700z%22/%3E%3C/svg%3E")}
  .left-sidebar .nav-link[data-nav=messages]{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23d17bff%22/%3E%3Cstop offset=%221%22 stop-color=%22%236f5cff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill=%22url%28%23g%29%22 d=%22M24 4C12.400 4 4 12.300 4 23c0 5.400 2.300 10 6 13.200V44l7-3.900c2.200.600 4.500.900 7 .900 11.600 0 20-8.300 20-19S35.600 4 24 4z%22/%3E%3Ccircle cx=%2215%22 cy=%2223%22 r=%222.800%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2224%22 cy=%2223%22 r=%222.800%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2233%22 cy=%2223%22 r=%222.800%22 fill=%22%23fff%22/%3E%3C/svg%3E")}
  .left-sidebar .nav-link[data-nav=notifications]{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ffb43d%22/%3E%3Cstop offset=%221%22 stop-color=%22%23ff3d63%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill=%22url%28%23g%29%22 d=%22M24 3c-1.700 0-3 1.300-3 3v1.100C14.800 8.400 11 13.500 11 20v8l-4 5v2h34v-2l-4-5v-8c0-6.500-3.800-11.600-10-12.900V6c0-1.700-1.300-3-3-3zM19.500 38a4.500 4.500 0 0 0 9 0z%22/%3E%3C/svg%3E")}

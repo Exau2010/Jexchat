@@ -126,11 +126,11 @@
     root.querySelectorAll && root.querySelectorAll('img[src^="' + PREFIX + '"], .jx-av > img').forEach(convert);
   };
 
+  let pend = [], raf = 0;
   new MutationObserver((list) => {
-    for (const m of list) {
-      if (m.type === 'attributes') convert(m.target);
-      else m.addedNodes.forEach(scan);
-    }
+    pend.push(...list);
+    if (raf) return;
+    raf = requestAnimationFrame(() => { const l = pend; pend = []; raf = 0; for (const m of l) { if (m.type === 'attributes') convert(m.target); else m.addedNodes.forEach(scan); } });
   }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
 
   scan(document.documentElement);

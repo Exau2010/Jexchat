@@ -131,8 +131,12 @@ app.get('/manifest.webmanifest', (req, res) => {
 });
 
 // Fichiers hachés du design, à la racine : seuls les noms « 10 caractères hexa » sont servis (jamais le code serveur).
-app.get(/^\/[0-9a-f]{10}\.(js|css|png|jpg|webp|mp3|glb|woff2?|svg|gif|mp4|json|html)$/, (req, res) =>
-  res.sendFile(path.join(__dirname, req.path), { maxAge: 0, headers: { 'Cache-Control': 'no-cache' } }, (err) => { if (err && !res.headersSent) res.status(404).end(); }));
+app.get(/^\/[0-9a-f]{10}\.(js|css|png|jpg|webp|mp3|glb|woff2?|svg|gif|mp4|json|html)$/, (req, res) => {
+  // médias/modèles : le nom contient déjà un hash -> cache 30 jours. JS/CSS appelés avec ?v=… -> cache 7 jours (changer v dans index.html à chaque mise à jour). Le reste : revalidation.
+  const heavy = /\.(png|jpg|webp|mp3|glb|woff2?|svg|gif|mp4)$/.test(req.path);
+  const cc = heavy ? 'public, max-age=2592000, immutable' : (req.query.v ? 'public, max-age=604800' : 'no-cache');
+  res.sendFile(path.join(__dirname, req.path), { maxAge: 0, headers: { 'Cache-Control': cc } }, (err) => { if (err && !res.headersSent) res.status(404).end(); });
+});
 app.use(sec.apiLimiter);
 protoApi.early(app, sec, db);
 

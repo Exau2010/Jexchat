@@ -115,3 +115,6 @@
 .jx-up .up-btns { display: flex; gap: 10px; justify-content: center; margin: 12px 0; }
 .jx-up .up-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 12px; }
 .jx-up .up-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+
+/* mobile : avatars figés (perf) */
+@media (max-width: 700px) { .jx-av, .jx-av * { animation: none !important; } }

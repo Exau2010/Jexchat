@@ -312,6 +312,6 @@ addEventListener('click', (e) => {
     if (m && m.getAttribute('content') !== c) m.setAttribute('content', c);
     document.documentElement.style.background = c;
   };
-  new MutationObserver(f).observe(document.body, { attributes: true, childList: true, subtree: true, attributeFilter: ['class'] });
+  let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; f(); }); }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] });
   f();
 })();

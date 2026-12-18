@@ -25,7 +25,7 @@ async function build() {
   const all = [...ids.keys()], out = [];
   for (let i = 0; i < all.length; i += 50) out.push(...await yt('videos', { part: 'snippet,statistics,contentDetails', id: all.slice(i, i + 50).join(',') }));
   return out.sort((a, b) => b.snippet.publishedAt.localeCompare(a.snippet.publishedAt)).map((v) => ({
-    id: v.id, title: v.snippet.title, channel: v.snippet.channelTitle, category: ids.get(v.id), image: v.snippet.thumbnails.high.url,
+    id: v.id, title: v.snippet.title, channel: v.snippet.channelTitle, category: ids.get(v.id), image: (v.snippet.thumbnails.medium || v.snippet.thumbnails.high).url,
     views: +v.statistics.viewCount || 0, likes: +v.statistics.likeCount || 0, date: v.snippet.publishedAt, seconds: secs(v.contentDetails.duration),
     live: v.snippet.liveBroadcastContent === 'live', description: (v.snippet.description || '').slice(0, 600),
   }));

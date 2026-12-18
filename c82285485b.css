@@ -3,7 +3,7 @@
 .m-ico,.m-dock,.m-cancel,.m-pop{display:none}
 @media (max-width:700px){
   .app-shell{grid-template-rows:64px minmax(0,1fr)}
-  .topbar{border-bottom:0;background:linear-gradient(#fff,#f7fafe)}
+  .topbar{border-bottom:0;background:#f4f6fa}
   .brand-area{padding:0 16px;gap:9px}
   .brand-mark{width:30px;height:30px;border-radius:10px}
   .brand-name{font-size:21px;font-weight:800;letter-spacing:-.045em;color:#17233b}

@@ -158,8 +158,9 @@
 
   function addBoxes() {
     const strip = document.getElementById('storiesStrip');
-    if (!strip || strip.querySelector('.jx-box')) return;
-    if (!strip.children.length) return;               // on attend que les stories soient là
+    if (!strip) return;
+    strip.classList.add('jx-has');                    // les 4 boîtes remplacent la rangée de stories
+    if (strip.querySelector('.jx-box')) return;
     BOXES.forEach((b, i) => {
       const a = document.createElement('a');
       a.className = 'story-card jx-box';

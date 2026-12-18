@@ -95,7 +95,7 @@ const inFrame = `(()=>{const api=parent.jxApi,me=parent.jxMe();
  const paint=renderConversation,send=sendMessage,done=new Set();const sty=document.createElement('style');sty.textContent='@keyframes jxsh{to{background-position:-200% 0}}.jx-sk-msgs{padding:18px}.jx-b{display:block;height:38px;margin:14px 0;border-radius:18px;background:linear-gradient(90deg,#e8ecf5 25%,#f4f6fb 50%,#e8ecf5 75%) 0 0/200% 100%;animation:jxsh 1.2s linear infinite}.jx-b.r{margin-left:auto}.jx-msg-err{text-align:center;color:#888;margin:30px}.jx-msg-err button{display:block;margin:12px auto 0;padding:9px 18px;border:0;border-radius:99px;background:#2177ed;color:#fff;font-size:14px;cursor:pointer}';document.head.appendChild(sty);const FK=/randomuser|unsplash|pexels|picsum/,bl=()=>document.querySelectorAll('img').forEach(i=>{if(FK.test(i.src))i.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='});new MutationObserver(bl).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});bl();
  const stream=()=>document.querySelector('.message-stream'),SK='<div class=jx-sk-msgs>'+[0,1,0,1,0].map((r,n)=>'<i class="jx-b '+(r?'r':'')+'" style="width:'+(40+n*9)+'%"></i>').join('')+'</div>';
  const NONE=()=>({id:'none',name:'Aucune discussion',status:'',initials:'',isGroup:false,time:'',preview:'',unread:false,messages:[]});
- async function load(id){if(id==='none')return;const st=stream();if(st)st.innerHTML=SK;let l;try{l=await api('GET','/api/conversations/'+id+'/messages?limit=50')}catch(e){done.delete(id);const s2=stream();if(s2){s2.innerHTML='<div class="jx-msg-err">Impossible de charger les messages ('+(e.message||'erreur')+')<button type="button">Réessayer</button></div>';s2.querySelector('button').onclick=()=>load(id)}return}const c=chats.find(x=>x.id===id);if(!c)return;c.messages=(Array.isArray(l)?l:l.messages||[]).map(map).sort((a,b)=>a.at-b.at);done.add(id);if(currentChat()===c)paint();api('POST','/api/conversations/'+id+'/seen').catch(()=>{});c.unread=false;renderChats()}
+ async function load(id){if(id==='none')return;const st=stream();if(st)st.innerHTML=SK;let l;try{l=await api('GET','/api/conversations/'+id+'/messages?limit=50')}catch(e){done.delete(id);const s2=stream();if(s2){s2.innerHTML='<div class="jx-msg-err">Impossible de charger les messages ('+(e.message||'erreur')+')<button type="button">Réessayer</button></div>';s2.querySelector('button').onclick=()=>load(id)}return}const c=chats.find(x=>x.id===id);if(!c)return;c.messages=(Array.isArray(l)?l:l.messages||[]).filter(m=>m.type!=='expired'&&m.type!=='deleted'&&!m.expired&&!m.deleted).map(map).sort((a,b)=>a.at-b.at);done.add(id);if(currentChat()===c)paint();api('POST','/api/conversations/'+id+'/seen').catch(()=>{});c.unread=false;renderChats()}
  renderConversation=function(k){paint(k);const c=currentChat();if(c&&!done.has(c.id))load(c.id)};
  sendMessage=function(t){t=t.trim();if(!t)return;const c=currentChat();if(c.id==='none'){showToast('Ouvrez une discussion depuis la page Personnes.','info');return}api('POST','/api/conversations/'+c.id+'/messages',{content:t,type:'text',clientId:'n'+Date.now()+Math.random().toString(36).slice(2,8)}).then(()=>{send(t);c.preview=t;c.time=parent.jxHm(Date.now());renderChats()}).catch(e=>showToast(e.message,'info'))};
  window.jxIncoming=m=>{const id=String(m.conversationId),c=chats.find(x=>x.id===id);if(!c)return sync();if(m.sender&&m.sender.username===me.username)return;if(done.has(id)||c===currentChat()){c.messages.push(map(m))}c.preview=m.content||'';c.time=parent.jxHm(m.createdAt||Date.now());if(c!==currentChat())c.unread=true;renderChats();if(c===currentChat()){paint(true);api('POST','/api/conversations/'+id+'/seen').catch(()=>{})}};
@@ -168,19 +168,32 @@ const blank = svg('');
 const clean = (root) => root.querySelectorAll('img[class*="avatar"],.avatar img,.profile-copy img,.account-avatar img').forEach((i) => { if (FAKE.test(i.src)) i.src = window.jxAv || blank; });
 let cq = 0; clean(document); new MutationObserver(() => { if (!cq) cq = requestAnimationFrame(() => { cq = 0; clean(document); }); }).observe(document.body, { childList: true, subtree: true });
 /* ---- démarrage ---- */
+let newsP = null, newsAt = 0;
+window.jxNewsReady = false;
+window.jxNews = () => {
+  if (!newsP || Date.now() - newsAt > 300000) {
+    newsAt = Date.now();
+    const p = api('GET', '/api/news').then((l) => { window.jxNewsReady = true; return l; });
+    newsP = p; p.catch(() => { if (newsP === p) { newsP = null; window.jxNewsReady = false; } });
+  }
+  return newsP;
+};
 window.jxApi = api; window.jxMe = () => me; window.jxHm = hm;
 (async () => {
   let r;
   try { r = await api('GET', '/api/auth/me'); }
-  catch (e) { if (e.status === 401 && sessionStorage.jx_ok) { sessionStorage.removeItem('jx_ok'); location.reload(); } return; }
+  catch (e) { document.documentElement.classList.remove('jx-wait', 'jx-skip'); if (e.status === 401 && sessionStorage.jx_ok) { sessionStorage.removeItem('jx_ok'); location.reload(); } return; }
   me = r.user || r;
   if (!sessionStorage.jx_ok) { sessionStorage.jx_ok = '1'; if (q('#jx')) return location.reload(); }
   window.jxConvs = api('GET', '/api/conversations').catch(() => null);
+  window.jxNews().catch(() => {}); // vidéos préchargées pour l’ouverture de News
   const prof = api('GET', '/api/me/profile').catch(() => ({}));
   prof.then((p) => { // appareil/navigateur nouveau : on reprend le compagnon du compte au lieu de redemander
     let local = null; try { local = JSON.parse(localStorage.jx_comp); } catch {}
+    const clr = () => document.documentElement.classList.remove('jx-wait', 'jx-skip');
     if (p?.comp?.k && !local?.k && !sessionStorage.jx_cr) { sessionStorage.jx_cr = '1'; localStorage.jx_comp = JSON.stringify({ k: p.comp.k, n: p.comp.n }); location.reload(); }
     else if (local?.k && !p?.comp?.k) api('PUT', '/api/me/profile', { comp: local }).catch(() => {});
+    else if (!local?.k && !p?.comp?.k) clr();
   });
   
   api('GET', '/api/posts?limit=50').then((l) => { window.jxMine = l.filter((p) => p.author?.username === me.username && p.mediaType === 'image').map((p) => p.mediaUrl); }).catch(() => {});

@@ -1,0 +1,32 @@
+/* Jexchat : icônes colorées et animées (grand écran) + moins de lignes grises */
+:root{--line:#f4f5f8}
+.left-sidebar{border-right-color:transparent!important}
+.topbar{border-bottom-color:transparent!important;box-shadow:0 1px 8px #1b2a4a0d}
+.post-card{border-bottom-color:transparent!important;margin-bottom:6px}
+.post-feedback,.request-row,.setting-row,.modal-person,.account-menu-heading{border-bottom-color:transparent!important}
+@media(min-width:701px){
+ .left-sidebar .nav-link{--c:#1877f2;--t:#e7f0ff;gap:14px;transition:background .2s,transform .2s}
+ .left-sidebar .nav-link[data-nav=messages]{--c:#a259ff;--t:#f1e8ff}
+ .left-sidebar .nav-link[data-nav=notifications]{--c:#ff4d4f;--t:#ffe9e9}
+ .left-sidebar .nav-link[data-nav=settings]{--c:#06b6d4;--t:#dff7fb}
+ .left-sidebar .nav-link[data-nav=news],.left-sidebar .nav-link[aria-label=News]{--c:#ff7a1a;--t:#fff0e3}
+ .left-sidebar .nav-link[data-nav=profile]{--c:#22c55e;--t:#e3f9ea}
+ .left-sidebar .nav-link[data-nav=people]{--c:#14b8a6;--t:#dcf7f3}
+ .left-sidebar .nav-link[data-nav=photos]{--c:#ec4899;--t:#fde7f3}
+ .left-sidebar .nav-link .icon{box-sizing:border-box;flex:none;width:38px;height:38px;padding:9px;border-radius:12px;color:var(--c);background:var(--t);transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .3s,background .2s,color .2s}
+ .left-sidebar .nav-link:hover{background:#f6f8fc}
+ .left-sidebar .nav-link:hover .icon{transform:translateY(-2px) scale(1.12);box-shadow:0 8px 16px -8px var(--c)}
+ .left-sidebar .nav-link.is-active .icon{color:#fff;background:var(--c);box-shadow:0 8px 18px -8px var(--c)}
+ .left-sidebar .nav-link[data-nav=home]:hover .icon{animation:jxHop .6s}
+ .left-sidebar .nav-link[data-nav=messages]:hover .icon{animation:jxWig .6s}
+ .left-sidebar .nav-link[data-nav=notifications]:hover .icon{animation:jxRing .8s;transform-origin:50% 12%}
+ .left-sidebar .nav-link[data-nav=settings]:hover .icon{animation:jxSpin .8s}
+ .left-sidebar .nav-link[data-nav=news]:hover .icon,.left-sidebar .nav-link[aria-label=News]:hover .icon{animation:jxPulse .7s}
+ .left-sidebar .nav-link[data-nav=profile]:hover .icon,.left-sidebar .nav-link[data-nav=people]:hover .icon,.left-sidebar .nav-link[data-nav=photos]:hover .icon{animation:jxHop .6s}
+ @keyframes jxHop{40%{transform:translateY(-7px) scale(1.15)}70%{transform:translateY(0) scale(1.08)}}
+ @keyframes jxWig{25%{transform:rotate(-14deg) scale(1.12)}75%{transform:rotate(14deg) scale(1.12)}}
+ @keyframes jxRing{20%{transform:rotate(18deg)}40%{transform:rotate(-16deg)}60%{transform:rotate(10deg)}80%{transform:rotate(-6deg)}}
+ @keyframes jxSpin{to{transform:rotate(180deg) scale(1.12)}}
+ @keyframes jxPulse{50%{transform:scale(1.28)}}
+}
+@media(prefers-reduced-motion:reduce){.left-sidebar .nav-link .icon{animation:none!important;transition:none}}

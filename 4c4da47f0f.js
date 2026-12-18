@@ -40,7 +40,7 @@
       add.className = "story-card story-add";
       add.style.animationDelay = "0ms";
       add.setAttribute("aria-label", "Add a story");
-      add.innerHTML = `<img class="story-image" src="${photo(33307487, 650, 900)}" alt=""><span class="story-add-icon"><svg class="icon"><use href="#i-plus"></use></svg></span><span class="story-name">Add Story</span>`;
+      add.innerHTML = `<img class="story-image" src="https://i.pinimg.com/736x/56/0b/85/560b85b7687e187420d0d9616d4f5745.jpg" alt=""><span class="story-add-icon"><svg class="icon"><use href="#i-plus"></use></svg></span><span class="story-name">Add Story</span>`;
       add.addEventListener("click", openStoryForm);
       storyStrip.appendChild(add);
 

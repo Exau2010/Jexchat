@@ -112,9 +112,11 @@ async function openUserProfile(name) {
 }
 addEventListener('click', (e) => {
   let name = null;
-  const pa = e.target.closest('.post-head .avatar, .post-author');
+  const pa = e.target.closest('.post-head .avatar, .post-head .jx-av, .post-author');
+  const ct = e.target.closest('.contact-row .avatar, .contact-row .jx-av, .request-row .avatar, .request-row .jx-av, .request-row strong, .comment .avatar, .comment .jx-av, .comment strong');
   const sv = e.target.closest('#storyViewerAvatar, #storyViewerName');
   if (pa) name = pa.closest('.post-head')?.querySelector('.post-author strong')?.textContent;
+  else if (ct) { const row = ct.closest('.contact-row, .request-row, .comment'); name = row?.dataset.contactName || row?.querySelector('strong')?.textContent; }
   else if (sv) { const s = stories[activeStory]; if (s?.uid) { name = s.name; closeStory(); } }
   if (!name) return;
   e.preventDefault(); e.stopPropagation(); openUserProfile(name);

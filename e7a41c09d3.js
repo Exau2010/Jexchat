@@ -83,13 +83,17 @@
     return root;
   }
 
+  const myName = () => {
+    try { const m = (typeof window.jxMe === 'function' && window.jxMe()) || (parent !== window && parent.jxMe && parent.jxMe()); return (m && m.username) || 'Moi'; } catch { return 'Moi'; }
+  };
   function convert(img) {
     if (!(img instanceof HTMLImageElement)) return;
     const raw = img.getAttribute('src') || '';
     const inWrap = img.parentElement && img.parentElement.classList.contains('jx-av');
 
     if (raw.startsWith(PREFIX)) {
-      const name = (decodeURIComponent(raw.slice(PREFIX.length)) || '?').trim().replace(/^@/, '');
+      let name = (decodeURIComponent(raw.slice(PREFIX.length)) || '?').trim();
+      if (name === '@me') { img.dataset.jxme = '1'; name = myName(); } else name = name.replace(/^@/, '');
       if (inWrap) {                                   // même avatar déjà en place ?
         if (img.dataset.jxdone === name) return;
         const w = img.parentElement;                  // le nom a changé : on refait
@@ -192,4 +196,51 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   // les stories se redessinent parfois (bridge) : on vérifie aussi un instant
   setInterval(addBoxes, 700);                         // filet de sécurité : les boîtes sont toujours là
+
+  /* l'avatar "moi" se met à jour dès que le pseudo est connu */
+  setInterval(() => document.querySelectorAll('img[data-jxme]').forEach((i) => { if (i.dataset.jxdone && i.dataset.jxdone !== myName()) convert(i); }), 1200);
+
+  /* miniatures YouTube : si la grande n'existe pas, on prend la HD classique */
+  addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && /maxresdefault/.test(t.src)) t.src = t.src.replace('maxresdefault', 'hqdefault'); }, true);
+
+  /* ============================================================
+     3) PARTAGE (publications, vidéos News, profils) : lien, applis du téléphone, ou envoi à un utilisateur du site
+     ============================================================ */
+  const esc2 = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  const toast = (m) => { try { (window.showToast || parent.showToast)(m); } catch { /* ignore */ } };
+  window.jxShare = function (d) {
+    d = d || {}; const url = d.url || location.href, text = d.text || d.title || '';
+    document.querySelector('.jx-share')?.remove();
+    const wrap = document.createElement('div'); wrap.className = 'jx-share';
+    let list = []; try { list = (typeof chats !== 'undefined' ? chats : []).filter((c) => c && c.id && c.id !== 'none' && !c.isGroup); } catch { /* ignore */ }
+    wrap.innerHTML = '<div class="jx-share-box" role="dialog" aria-label="Partager"><i class="jx-grip"></i><h3>Partager</h3>' +
+      '<div class="jx-share-top"><button data-a="copy">🔗<span>Copier le lien</span></button>' + (navigator.share ? '<button data-a="native">📤<span>Autres applis</span></button>' : '') + '</div>' +
+      (list.length ? '<h4>Envoyer à</h4><div class="jx-share-users">' + list.map((c) => '<button data-id="' + esc2(c.id) + '"><img src="jxav:' + encodeURIComponent(c.uname || c.name) + '" alt=""><span>' + esc2(c.name) + '</span></button>').join('') + '</div>' : '') +
+      '<button class="jx-share-x" data-a="close">Fermer</button></div>';
+    document.body.appendChild(wrap);
+    wrap.addEventListener('click', async (e) => {
+      const b = e.target.closest('button'); if (e.target === wrap || (b && b.dataset.a === 'close')) return wrap.remove();
+      if (!b) return;
+      if (b.dataset.a === 'copy') { try { await navigator.clipboard.writeText(url); toast('Lien copié'); } catch { toast(url); } wrap.remove(); }
+      else if (b.dataset.a === 'native') { try { await navigator.share({ title: d.title || text, text, url }); } catch { /* annulé */ } wrap.remove(); }
+      else if (b.dataset.id) { try { await window.jxApi('POST', '/api/conversations/' + b.dataset.id + '/messages', { content: (text ? text + ' ' : '') + url, type: 'text', clientId: 'n' + Date.now() + Math.random().toString(36).slice(2, 8) }); toast('Envoyé'); wrap.remove(); } catch { toast('Envoi impossible'); } }
+    });
+  };
+  addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-post-action="share"]'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const post = b.closest('.post-card'), who = post?.querySelector('.post-author strong')?.textContent || '';
+    window.jxShare({ title: 'Publication de ' + who, text: (post?.querySelector('.post-copy')?.textContent || '').slice(0, 140), url: location.origin + '/lapage/' + encodeURIComponent(who) });
+  }, true);
+
+  /* ============================================================
+     4) Barre du haut (mobile) : disparaît pendant le scroll, revient quand il s'arrête
+     ============================================================ */
+  { let t = 0, last = 0; const bar = () => document.querySelector('.topbar');
+    addEventListener('scroll', (e) => {
+      const b = bar(); if (!b || innerWidth > 760) return;
+      const y = e.target === document ? scrollY : e.target.scrollTop || 0;
+      if (Math.abs(y - last) > 2) b.classList.add('jx-hide'); last = y;
+      clearTimeout(t); t = setTimeout(() => b.classList.remove('jx-hide'), 220);
+    }, true); }
 })();

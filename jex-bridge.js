@@ -260,3 +260,17 @@ addEventListener('click', (e) => {
   const link = page && document.querySelector(`[data-nav="${page}"]`);
   if (link) { e.preventDefault(); e.stopImmediatePropagation(); link.click(); }
 }, true);
+
+/* ---- barre du haut (mobile) de la même couleur que la page ---- */
+(() => {
+  const m = document.querySelector('meta[name="theme-color"]');
+  const f = () => {
+    const k = document.querySelector('.nav-link.is-active')?.dataset.nav;
+    const white = k === 'news' || k === 'messages' || document.body.classList.contains('jx-msg') || document.querySelector('iframe[title="News"]');
+    const c = white ? '#ffffff' : '#f4f6fa';
+    if (m && m.getAttribute('content') !== c) m.setAttribute('content', c);
+    document.documentElement.style.background = c;
+  };
+  new MutationObserver(f).observe(document.body, { attributes: true, childList: true, subtree: true, attributeFilter: ['class'] });
+  f();
+})();

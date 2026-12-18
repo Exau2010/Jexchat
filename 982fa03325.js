@@ -75,7 +75,7 @@ function build(kind,name){
   hit.onpointerup=hit.onpointercancel=()=>{clearTimeout(timer);if(drag&&drag.moved)window.__fall();drag=null};
   addEventListener("pointerdown",e=>{if(menu&&!e.composedPath().includes(menu))closeMenu()},true);
   return{back(){note&&note.remove();window.__fall()},
-    step(x,y,size,ready,group){if(!pos&&innerWidth<=700)x=innerWidth-size*.42;cur={x,y,s:size};
+    step(x,y,size,ready,group){if(ready&&!pos&&innerWidth<=700)x=innerWidth-size*.42;cur={x,y,s:size};
       if(ready&&pos){const w=size*.4;pos.x=Math.max(w,Math.min(pos.x,innerWidth-w));pos.y=Math.max(0,Math.min(pos.y,innerHeight-size*1.1));x=cur.x=pos.x;y=cur.y=pos.y}
       const cv=root.querySelector("canvas"),host=root.host;
       if(window.jxCtlOpen){const r=window.jxStage&&window.jxStage();sol.classList.add("cache");hit.classList.add("cache");

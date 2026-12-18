@@ -57,7 +57,7 @@ function mount(app, sec, io, db) {
   const pub = (p) => ({
     name: p.name || '', bio: p.bio || '', loc: p.loc || '', site: p.site || '', cover: p.cover || 'g1', priv: !!p.priv,
   });
-  const card = (u) => ({ id: u._id, username: u.username, avatarUrl: u.avatarUrl || '', isOnline: !!u.isOnline });
+  const card = (u) => ({ id: u._id, username: u.username, avatarUrl: u.avatarUrl || '', isOnline: !!u.isOnline && !!u.lastSeen && (Date.now() - new Date(u.lastSeen).getTime()) < 75000 });
 
   // ── Profil public d'un autre utilisateur ──
   app.get('/api/profile/u/:username', sec.requireAuth, async (req, res) => {

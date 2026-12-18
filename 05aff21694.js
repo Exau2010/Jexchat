@@ -2,7 +2,7 @@
 (()=>{
 const ic=p=>'<svg viewBox="0 0 24 24">'+p+'</svg>';
 const I={back:'<path d="M20 12H4m6-6-6 6 6 6"/>',home:'<path d="m4 11 8-7 8 7v9h-5v-5H9v5H4z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/>',plus:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>',reel:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="m10 9 6 3.500-6 3.500zM3 8h18"/>',me:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.500 19c2-5 9-5 11 0"/>',grid:'<path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/>',play:'<path d="m7 4 13 8-13 8z"/>',tag:'<rect x="3" y="4" width="18" height="17" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 21c1-7 9-7 10 0"/>',heart:'<path d="M12 20S3 15 3 8.500C3 4 9 3 12 7c3-4 9-3 9 1.500C21 15 12 20 12 20Z"/>',com:'<path d="M21 12a9 9 0 1 0-4 7.500l4 1.500-1.300-4A9 9 0 0 0 21 12Z"/>',send:'<path d="M3 4h18l-8 17-2-10zM11 11l10-7"/>',save:'<path d="M6 3h12v18l-6-5-6 5z"/>'};
-const me0="/icon-192.png",pic=(k,w=300,h=300)=>`https://picsum.photos/seed/${k}/${w}/${h}`;
+const me0="/icon-192.png",pic=(k,w=300,h=300)=>"data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 4 4%27%3E%3Crect width=%274%27 height=%274%27 fill=%27%23e5e8ef%27/%3E%3C/svg%3E";
 const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const root=document.createElement("div");root.className="pf";root.hidden=true;document.body.appendChild(root);
 let S={},view="profile",tab="g",cur=0,story=0,timer=0;

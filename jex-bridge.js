@@ -80,9 +80,45 @@ addEventListener('submit', async (e) => {
 /* ---- stories (accueil et profil : le même lecteur) ---- */
 async function loadStories() {
   const groups = await api('GET', '/api/stories');
-  const list = groups.flatMap((g) => g.stories.map((s) => ({ id: s.id, name: g.author?.username, avatar: av(g.author), image: s.mediaType === 'image' && s.mediaUrl ? s.mediaUrl : svg(s.content || s.mediaUrl) })));
+  const list = groups.flatMap((g) => g.stories.map((s) => ({ id: s.id, name: g.author?.username, uid: g.author?.id, own: String(g.author?.id) === String(me.id), avatar: av(g.author), image: s.mediaType === 'image' && s.mediaUrl ? s.mediaUrl : svg(s.content || s.mediaUrl) })));
+  // les 4 images Pinterest s'ouvrent comme n'importe quelle story (plus d'onglet externe)
+  (window.jxBoxes || []).forEach((b) => list.push({ id: 'box-' + b.label, name: b.label, avatar: 'jxav:' + encodeURIComponent(b.label), image: b.img }));
   stories.splice(0, stories.length, ...list); renderStories();
 }
+{ // bouton « Supprimer » sur ses propres stories
+  const del = document.createElement('button'); del.id = 'storyDelete'; del.type = 'button'; del.textContent = 'Supprimer ma story'; del.hidden = true;
+  q('.story-stage').appendChild(del);
+  const sync = () => { const s = stories[activeStory]; del.hidden = !(s && s.own); };
+  const o = window.openStory; window.openStory = function (i) { o(i); sync(); };
+  del.addEventListener('click', async (e) => {
+    e.stopPropagation(); const s = stories[activeStory]; if (!s?.own || !confirm('Supprimer cette story ?')) return;
+    try { await api('DELETE', '/api/stories/' + s.id); closeStory(); await loadStories(); } catch (err) { say(err); }
+  });
+}
+/* ---- profil d'un utilisateur (clic sur un nom ou une photo) ---- */
+async function openUserProfile(name) {
+  name = String(name || '').trim().replace(/^@/, ''); if (!name || /^(Moi|You)$/i.test(name) || name === me.username) return typeof openProfileModal === 'function' && name === me.username ? openProfileModal() : undefined;
+  try {
+    const p = await api('GET', '/api/profile/u/' + encodeURIComponent(name));
+    let posts = []; try { posts = await api('GET', '/api/posts/user/' + p.id + '?limit=30'); } catch {}
+    const st = p.stats || {}, esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+    const imgs = posts.filter((x) => x.mediaType === 'image' && x.mediaUrl).map((x) => '<img src="' + esc(x.mediaUrl) + '" alt="" loading="lazy">').join('');
+    modalShell('Profil', '<div class="jx-up"><img class="up-av" src="' + esc(av(p)) + '" alt="' + esc(p.username) + '"><h3 style="margin:10px 0 2px">' + esc(p.name || p.username) + '</h3><div style="color:#778">@' + esc(p.username) + '</div>' + (p.bio ? '<p>' + esc(p.bio) + '</p>' : '') + (p.loc ? '<div style="color:#778;font-size:13px">' + esc(p.loc) + '</div>' : '') +
+      '<div class="up-stats"><span><b>' + (st.posts ?? posts.length) + '</b>publications</span><span><b>' + (st.followers ?? 0) + '</b>abonnés</span><span><b>' + (st.following ?? 0) + '</b>abonnements</span></div>' +
+      '<div class="up-btns"><button class="primary-button" type="button" id="upFollow">' + (p.following ? 'Abonné' : 'Suivre') + '</button></div>' + (imgs ? '<div class="up-grid">' + imgs + '</div>' : '<p style="color:#99a;font-size:13px">Aucune photo pour le moment.</p>') + '</div>');
+    const fb = document.getElementById('upFollow');
+    if (fb) fb.onclick = async () => { try { const r = await api('POST', '/api/follow/' + p.id); fb.textContent = r.following ? 'Abonné' : 'Suivre'; } catch (err) { say(err); } };
+  } catch (err) { say(err); }
+}
+addEventListener('click', (e) => {
+  let name = null;
+  const pa = e.target.closest('.post-head .avatar, .post-author');
+  const sv = e.target.closest('#storyViewerAvatar, #storyViewerName');
+  if (pa) name = pa.closest('.post-head')?.querySelector('.post-author strong')?.textContent;
+  else if (sv) { const s = stories[activeStory]; if (s?.uid) { name = s.name; closeStory(); } }
+  if (!name) return;
+  e.preventDefault(); e.stopPropagation(); openUserProfile(name);
+}, true);
 addEventListener('click', (e) => {
   if (!e.target.closest('.pf [data-p="story"]')) return;
   e.preventDefault(); e.stopImmediatePropagation();
@@ -168,9 +204,9 @@ window.jexAsk = async (t) => { hist.push({ role: 'user', content: t.slice(0, 400
 const st = document.createElement('style');
 st.textContent = '@keyframes jxsh{to{background-position:-200% 0}}.jx-sk i,.jx-sk b,.jx-sk u,.jx-b{background:linear-gradient(90deg,#e8ecf5 25%,#f4f6fb 50%,#e8ecf5 75%) 0 0/200% 100%;animation:jxsh 1.2s linear infinite}.jx-sk{position:relative;padding:14px;margin:12px 0;border-radius:18px;background:#fff}.jx-sk i.c{display:block;width:42px;height:42px;border-radius:50%}.jx-sk b{display:block;height:12px;width:55%;margin:-30px 0 18px 54px;border-radius:6px}.jx-sk b.s{width:30%;margin-top:-4px;margin-bottom:22px}.jx-sk u{display:block;height:150px;border-radius:14px}';
 document.head.appendChild(st);
-const FAKE = /randomuser\.me|images\.unsplash|pexels\.com|picsum\.photos/;
+const FAKE = /randomuser\.me|images\.unsplash|pexels\.com|picsum\.photos|pravatar|ui-avatars|dicebear|i\.pinimg\.com/;
 const blank = svg('');
-const clean = (root) => root.querySelectorAll('img[class*="avatar"],.avatar img,.profile-copy img,.account-avatar img').forEach((i) => { if (FAKE.test(i.src)) i.src = window.jxAv || blank; });
+const clean = (root) => root.querySelectorAll('img[class*="avatar"],.avatar img,.profile-copy img,.account-avatar img,.story-viewer-person img,.profile-modal-head img,.jn-av img').forEach((i) => { if (FAKE.test(i.getAttribute('src') || '')) i.src = 'jxav:' + encodeURIComponent(i.alt || '?'); });
 let cq = 0; clean(document); new MutationObserver(() => { if (!cq) cq = requestAnimationFrame(() => { cq = 0; clean(document); }); }).observe(document.body, { childList: true, subtree: true });
 /* ---- démarrage ---- */
 let newsP = null, newsAt = 0;

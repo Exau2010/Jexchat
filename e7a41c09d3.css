@@ -96,3 +96,22 @@
    une nouvelle story se place juste après elle et pousse les boîtes vers la droite) */
 #storiesStrip > .jx-box { order: 1000; width: auto; min-height: 150px; }
 #storiesStrip > .story-add { order: -1; }
+
+/* ===== stories : rangée horizontale (défilement latéral) ===== */
+#storiesStrip { display: flex !important; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 12px; scrollbar-width: none; padding-bottom: 4px; }
+#storiesStrip::-webkit-scrollbar { display: none; }
+#storiesStrip > .story-card { flex: 0 0 132px; width: 132px; max-height: none; min-height: 190px; }
+@media (min-width: 900px) {
+  .story-stage { width: min(960px, 94vw) !important; height: min(560px, calc(100dvh - 44px)) !important; background: #0d131c; }
+  .story-stage-image { object-fit: contain !important; }
+}
+#storyDelete { position: absolute; z-index: 4; left: 50%; bottom: 18px; transform: translateX(-50%); border: 0; border-radius: 99px; padding: 10px 18px; background: rgba(220, 38, 38, .92); color: #fff; font: 600 14px system-ui; cursor: pointer; }
+#storyDelete[hidden] { display: none; }
+.story-viewer-person img, .story-viewer-person strong { cursor: pointer; }
+.jx-up .up-av { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; }
+.jx-up { text-align: center; }
+.jx-up .up-stats { display: flex; justify-content: center; gap: 22px; margin: 12px 0; color: #667; font-size: 13px; }
+.jx-up .up-stats b { display: block; color: #111; font-size: 16px; }
+.jx-up .up-btns { display: flex; gap: 10px; justify-content: center; margin: 12px 0; }
+.jx-up .up-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 12px; }
+.jx-up .up-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }

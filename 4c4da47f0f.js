@@ -1,5 +1,5 @@
 
-    const photo = (id, width = 900, height = 1200) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=${width}&h=${height}`;
+    const photo = () => "data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 4 4%27%3E%3Crect width=%274%27 height=%274%27 fill=%27%23e5e8ef%27/%3E%3C/svg%3E";
     const people = [];
     const stories = [...people];
     const storyStrip = document.getElementById("storiesStrip");
@@ -147,7 +147,7 @@
         return;
       }
       modalShell("Your profile", `
-        <div class="profile-modal-head"><img src="https://randomuser.me/api/portraits/women/44.jpg" alt="${escapeHtml(currentProfileName)}"><div><strong id="profileModalName">${escapeHtml(currentProfileName)}</strong><span>@alexsunshine</span></div></div>
+        <div class="profile-modal-head"><img src="jxav:%3F" alt="${escapeHtml(currentProfileName)}"><div><strong id="profileModalName">${escapeHtml(currentProfileName)}</strong><span>@alexsunshine</span></div></div>
         <p class="profile-bio" id="profileModalBio">${escapeHtml(currentProfileBio)}</p>
         <button class="primary-button" type="button" id="editProfileButton"><svg class="icon"><use href="#i-edit"></use></svg>Edit profile</button>`);
     }
@@ -188,7 +188,7 @@
 
     function openChatModal(name, avatarUrl) {
       const safeName = escapeHtml(name);
-      const safeAvatar = escapeHtml(avatarUrl || "https://randomuser.me/api/portraits/women/28.jpg");
+      const safeAvatar = escapeHtml(avatarUrl || "jxav:%3F");
       modalShell(`<span style="display:flex;align-items:center;gap:9px"><img src="${safeAvatar}" alt="" style="width:27px;height:27px;border-radius:8px;object-fit:cover">${safeName}</span>`, `
         <div class="chat-thread" id="chatThread"><div class="chat-message">Hi Alexandra, hope you're having a lovely day.</div></div>
         <form class="chat-compose" id="chatForm"><input id="chatMessageInput" type="text" placeholder="Write a message..." aria-label="Write a message"><button type="submit" aria-label="Send message"><svg class="icon"><use href="#i-send"></use></svg></button></form>`);
@@ -204,7 +204,7 @@
       return String(value).replace(/[&<>"']/g, character => ({ "&": "&#38;", "<": "&#60;", ">": "&#62;", '"': "&#34;", "'": "&#39;" })[character]);
     }
 
-    function createPostCard({ author = "Moi", avatar = "https://randomuser.me/api/portraits/women/44.jpg", text = "", images = [], time = "just now" }) {
+    function createPostCard({ author = "Moi", avatar = "jxav:%3F", text = "", images = [], time = "just now" }) {
       const article = document.createElement("article");
       article.className = "post-card new-post";
       article.dataset.searchable = `${author} ${text}`.toLowerCase();
@@ -271,7 +271,7 @@
       const comments = document.createElement("div");
       comments.className = "comment-panel";
       comments.hidden = true;
-      comments.innerHTML = `<div class="comment-list"></div><form class="comment-form"><img class="avatar avatar-xs avatar-round" src="https://randomuser.me/api/portraits/women/44.jpg" alt=""><input type="text" placeholder="Write a comment..." aria-label="Write a comment"><button type="submit" aria-label="Send comment"><svg class="icon"><use href="#i-send"></use></svg></button></form>`;
+      comments.innerHTML = `<div class="comment-list"></div><form class="comment-form"><img class="avatar avatar-xs avatar-round" src="jxav:%3F" alt=""><input type="text" placeholder="Write a comment..." aria-label="Write a comment"><button type="submit" aria-label="Send comment"><svg class="icon"><use href="#i-send"></use></svg></button></form>`;
       article.appendChild(comments);
       return article;
     }
@@ -586,7 +586,7 @@
       bubble.className = "comment-bubble";
       const avatar = document.createElement("img");
       avatar.className = "avatar avatar-xs avatar-round";
-      avatar.src = "https://randomuser.me/api/portraits/women/44.jpg";
+      avatar.src = "jxav:%3F";
       avatar.alt = "";
       const text = document.createElement("span");
       const strong = document.createElement("strong");
@@ -639,7 +639,7 @@
         event.preventDefault();
         const caption = document.getElementById("storyCaption").value.trim();
         const image = pendingStoryImage || photo(24536405, 700, 1100);
-        stories.unshift({ name: caption ? `Alexandra - ${caption}` : "Moi", avatar: "https://randomuser.me/api/portraits/women/44.jpg", image });
+        stories.unshift({ name: caption ? `Alexandra - ${caption}` : "Moi", avatar: "jxav:%3F", image });
         renderStories();
         closeModal();
         showToast("Your story is now live");

@@ -151,12 +151,14 @@
     { label: 'Coup de cœur', img: 'https://i.pinimg.com/1200x/78/7c/7d/787c7d31b12097226a32a82e6fd8eee0.jpg', href: 'https://i.pinimg.com/1200x/78/7c/7d/787c7d31b12097226a32a82e6fd8eee0.jpg' },
   ];
 
+  window.jxBoxes = BOXES;
   const GRADS = [
     'linear-gradient(160deg,#ff9a9e,#fad0c4)', 'linear-gradient(160deg,#a18cd1,#fbc2eb)',
     'linear-gradient(160deg,#84fab0,#8fd3f4)', 'linear-gradient(160deg,#f6d365,#fda085)',
   ];
 
   function addBoxes() {
+    return; // les boîtes sont maintenant de vraies stories (ajoutées par jex-bridge.js)
     const strip = document.getElementById('storiesStrip');
     if (!strip) return;
     strip.classList.add('jx-has');                    // les 4 boîtes remplacent la rangée de stories

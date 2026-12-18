@@ -119,13 +119,6 @@
 /* mobile : avatars figés (perf) */
 @media (max-width: 700px) { .jx-av, .jx-av * { animation: none !important; } }
 
-/* ===== Stories : toujours en ligne horizontale (défilement latéral) ===== */
-#storiesStrip { display: grid !important; grid-auto-flow: column !important; grid-template-columns: none !important; grid-template-rows: 1fr !important;
-  grid-auto-columns: minmax(112px, calc((100% - 48px) / 5)) !important; gap: 12px !important; overflow-x: auto !important; overflow-y: hidden !important;
-  scrollbar-width: none; padding: 1px 1px 4px; scroll-snap-type: x proximity; }
-#storiesStrip::-webkit-scrollbar { display: none; }
-#storiesStrip > .story-card { scroll-snap-align: start; min-width: 0; }
-@media (max-width: 760px) { #storiesStrip { grid-auto-columns: 112px !important; gap: 9px !important; } }
 .story-add { background: #1f2a44 url("https://i.pinimg.com/736x/56/0b/85/560b85b7687e187420d0d9616d4f5745.jpg") center / cover no-repeat !important; }
 
 /* ===== Boutons de publication : icônes seules, un peu plus grands ===== */
@@ -133,21 +126,6 @@
 .post-actions { gap: 6px; }
 .post-action { min-width: 52px; min-height: 48px; padding: 10px 16px !important; justify-content: center; }
 .post-action .icon { width: 27px !important; height: 27px !important; }
-
-/* ===== Mobile : publications plus grandes, textes lisibles ===== */
-@media (max-width: 760px) {
-  .post-card { border-radius: 20px !important; padding: 16px 14px 10px !important; margin-bottom: 16px !important; box-shadow: 0 2px 14px rgba(20, 30, 50, .08) !important; }
-  .post-head { gap: 12px !important; margin-bottom: 12px !important; }
-  .post-head .avatar, .post-head .jx-av { width: 48px !important; height: 48px !important; }
-  .post-author strong { font-size: 17px !important; color: #111827 !important; }
-  .post-author span { font-size: 13.5px !important; color: #4b5563 !important; }
-  .post-copy { font-size: 17.5px !important; line-height: 1.6 !important; color: #111827 !important; margin: 4px 0 12px !important; }
-  .post-card img:not(.avatar):not(.jx-av img) { width: 100% !important; max-height: 78vh; object-fit: cover; border-radius: 16px !important; }
-  .reaction-summary, .post-feedback { font-size: 15px !important; color: #374151 !important; }
-  .comment-panel, .comment-panel input { font-size: 16px !important; }
-  .post-actions { justify-content: space-around; }
-  .post-action .icon { width: 29px !important; height: 29px !important; }
-}
 
 /* ===== Barre du haut (mobile) : blanche, disparaît au scroll, revient à l'arrêt ===== */
 @media (max-width: 760px) {
@@ -175,3 +153,48 @@
 /* ===== News : lecteur rectangulaire 16:9 ===== */
 .player-stage { aspect-ratio: 16 / 9 !important; height: auto !important; min-height: 0 !important; max-height: none !important; width: 100% !important; }
 .player-stage iframe, .player-stage .player-poster { width: 100% !important; height: 100% !important; }
+
+/* ===== Stories : rangée horizontale aérée (défilement latéral) ===== */
+#storiesStrip { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: stretch !important; gap: 14px !important;
+  overflow-x: auto !important; overflow-y: hidden !important; padding: 2px 6px 8px !important; margin: 0 0 6px !important; width: 100% !important;
+  scrollbar-width: none; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+#storiesStrip::-webkit-scrollbar { display: none; }
+#storiesStrip > .story-card { flex: 0 0 120px !important; width: 120px !important; height: 188px !important; max-height: none !important; margin: 0 !important; scroll-snap-align: start; }
+@media (max-width: 760px) { #storiesStrip { gap: 12px !important; padding-inline: 4px !important; } #storiesStrip > .story-card { flex-basis: 112px !important; width: 112px !important; height: 176px !important; } }
+
+/* ===== Publications : même présentation que les vidéos horizontales de News ===== */
+.post-card { display: flex !important; flex-direction: column; background: transparent !important; border: 0 !important; box-shadow: none !important;
+  border-radius: 0 !important; padding: 0 !important; margin: 0 0 26px !important; }
+.post-card .gallery-grid { order: 1; display: block !important; margin: 0 !important; }
+.post-card .gallery-item { display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; overflow: hidden; border-radius: 14px; background: #e8ecf3; cursor: pointer; }
+.post-card .gallery-item:not(:first-child) { display: none; }
+.post-card .gallery-item img { width: 100% !important; height: 100% !important; max-height: none !important; object-fit: cover; border-radius: 0 !important; transition: transform .35s ease; }
+.post-card .gallery-item:hover img { transform: scale(1.04); }
+.post-head { order: 2; display: flex; align-items: flex-start; gap: 12px; margin: 12px 2px 4px !important; position: relative; }
+.post-head .avatar, .post-head .jx-av { width: 42px !important; height: 42px !important; flex: none; border-radius: 50% !important; }
+.post-author strong { display: block; font-size: 15px !important; font-weight: 700; color: #0f1115 !important; }
+.post-author span { font-size: 13px !important; color: #5b6472 !important; }
+.post-copy { order: 3; margin: 2px 2px 8px 56px !important; font-size: 15.5px !important; line-height: 1.5 !important; color: #1b2430 !important; }
+.post-card:not(:has(.gallery-grid)) .post-copy { margin: 0 0 10px !important; padding: 16px 18px; border-radius: 14px; background: #f3f5f9; font-size: 17px !important; order: 1; }
+.post-card:not(:has(.gallery-grid)) .post-head { order: 2; }
+.post-feedback { order: 4; margin: 0 2px 0 56px !important; font-size: 14px !important; color: #4b5563 !important; }
+.post-actions { order: 5; margin: 2px 0 0 50px !important; justify-content: flex-start; }
+.comment-panel { order: 6; }
+.post-menu { z-index: 6; }
+
+/* ===== Partage : sélection de plusieurs utilisateurs ===== */
+.jx-share-q { width: 100%; box-sizing: border-box; margin-bottom: 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: #eef1f6; font-size: 15px; }
+.jx-share-users { max-height: 34vh; overflow: auto; margin-bottom: 12px; }
+.jx-share-users button { position: relative; }
+.jx-share-users button.on img, .jx-share-users button.on .jx-av { outline: 3px solid #2563eb; outline-offset: 2px; }
+.jx-ck { position: absolute; top: 4px; right: 14%; z-index: 2; display: none; width: 20px; height: 20px; border-radius: 50%; background: #2563eb; color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
+.jx-share-users button.on .jx-ck { display: block; }
+.jx-share-empty { grid-column: 1 / -1; margin: 8px 0; color: #667085; text-align: center; font-size: 14px; }
+.jx-share-send { width: 100%; margin: 0 0 14px; padding: 14px; border: 0; border-radius: 14px; background: #2563eb; color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+.jx-share-send:disabled { background: #c9d3e6; cursor: default; }
+.jx-share-box h3 { margin-top: 2px; }
+
+/* ===== News : lecteur horizontal 16:9 (jamais carré) ===== */
+#playerStage:not(.fullscreen) { height: auto !important; min-height: 0 !important; max-height: none !important; aspect-ratio: 16 / 9 !important; width: 100% !important; }
+#playerStage:not(.fullscreen)::before { content: ""; display: block; padding-top: 56.25%; }
+#playerStage > *:not(iframe) { max-width: 100%; }

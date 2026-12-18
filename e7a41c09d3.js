@@ -209,28 +209,83 @@
   const esc2 = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const toast = (m) => { try { (window.showToast || parent.showToast)(m); } catch { /* ignore */ } };
   window.jxShare = function (d) {
-    d = d || {}; const url = d.url || location.href, text = d.text || d.title || '';
+    d = d || {}; const url = d.url || location.href, title = d.title || '', text = d.text || '';
+    const api = window.jxApi || (parent !== window && parent.jxApi);
     document.querySelector('.jx-share')?.remove();
     const wrap = document.createElement('div'); wrap.className = 'jx-share';
-    let list = []; try { list = (typeof chats !== 'undefined' ? chats : []).filter((c) => c && c.id && c.id !== 'none' && !c.isGroup); } catch { /* ignore */ }
-    wrap.innerHTML = '<div class="jx-share-box" role="dialog" aria-label="Partager"><i class="jx-grip"></i><h3>Partager</h3>' +
+    wrap.innerHTML = '<div class="jx-share-box" role="dialog" aria-label="Partager"><i class="jx-grip"></i><h3>Envoyer à des utilisateurs</h3>' +
+      '<input class="jx-share-q" type="search" placeholder="Rechercher un utilisateur…" autocomplete="off">' +
+      '<div class="jx-share-users"><p class="jx-share-empty">Chargement…</p></div>' +
+      '<button class="jx-share-send" type="button" disabled>Envoyer</button>' +
       '<div class="jx-share-top"><button data-a="copy">🔗<span>Copier le lien</span></button>' + (navigator.share ? '<button data-a="native">📤<span>Autres applis</span></button>' : '') + '</div>' +
-      (list.length ? '<h4>Envoyer à</h4><div class="jx-share-users">' + list.map((c) => '<button data-id="' + esc2(c.id) + '"><img src="jxav:' + encodeURIComponent(c.uname || c.name) + '" alt=""><span>' + esc2(c.name) + '</span></button>').join('') + '</div>' : '') +
       '<button class="jx-share-x" data-a="close">Fermer</button></div>';
     document.body.appendChild(wrap);
+    const box = wrap.querySelector('.jx-share-users'), sendBtn = wrap.querySelector('.jx-share-send'), q = wrap.querySelector('.jx-share-q');
+    const picked = new Map();                                           // clé -> { convId, userId, name }
+    const meId = () => { try { return String(((window.jxMe || parent.jxMe)() || {}).id || ''); } catch { return ''; } };
+    const paint = (items) => {
+      box.innerHTML = items.length ? '' : '<p class="jx-share-empty">Aucun utilisateur trouvé</p>';
+      items.forEach((it) => {
+        const b = document.createElement('button'); b.type = 'button'; b.dataset.k = it.key;
+        if (picked.has(it.key)) b.classList.add('on');
+        b.innerHTML = '<span class="jx-ck">✓</span><img src="jxav:' + encodeURIComponent(it.name) + '" alt=""><span>' + esc2(it.name) + '</span>';
+        b.onclick = () => { if (picked.has(it.key)) { picked.delete(it.key); b.classList.remove('on'); } else { picked.set(it.key, it); b.classList.add('on'); } sendBtn.disabled = !picked.size; sendBtn.textContent = picked.size ? 'Envoyer (' + picked.size + ')' : 'Envoyer'; };
+        box.appendChild(b);
+      });
+    };
+    let convs = [];
+    (async () => {
+      try {
+        const l = await api('GET', '/api/conversations');
+        convs = (Array.isArray(l) ? l : []).filter((c) => c.type !== 'group').map((c) => {
+          const o = c.otherUser || (c.members || []).find((m) => String(m.id) !== meId()) || {};
+          return { key: 'c' + (c.id || c._id), convId: String(c.id || c._id), userId: o.id, name: c.name || o.username || 'Discussion', uname: o.username };
+        });
+      } catch { /* ignore */ }
+      paint(convs);
+    })();
+    let timer = 0;
+    q.addEventListener('input', () => {
+      clearTimeout(timer); const v = q.value.trim();
+      if (!v) return paint(convs);
+      timer = setTimeout(async () => {
+        try {
+          const r = await api('GET', '/api/users/search?q=' + encodeURIComponent(v));
+          paint((Array.isArray(r) ? r : []).filter((u) => String(u.id) !== meId()).map((u) => {
+            const c = convs.find((x) => String(x.userId) === String(u.id));
+            return { key: c ? c.key : 'u' + u.id, convId: c && c.convId, userId: u.id, name: u.username };
+          }));
+        } catch { /* ignore */ }
+      }, 250);
+    });
+    const body = () => d.image
+      ? { type: 'image', url: d.image, content: ((title || '') + (text ? ' — ' + text : '')).slice(0, 190) }
+      : { type: 'text', content: [title, text, url].filter(Boolean).join('\n').slice(0, 900) };
+    sendBtn.onclick = async () => {
+      sendBtn.disabled = true; sendBtn.textContent = 'Envoi…'; let ok = 0;
+      for (const it of picked.values()) {
+        try {
+          let id = it.convId;
+          if (!id) { const c = await api('POST', '/api/conversations/private', { userId: it.userId }); id = String(c.id || c._id || (c.conversation && (c.conversation.id || c.conversation._id))); }
+          await api('POST', '/api/conversations/' + id + '/messages', { ...body(), clientId: 'n' + Date.now() + Math.random().toString(36).slice(2, 8) });
+          if (d.image) await api('POST', '/api/conversations/' + id + '/messages', { type: 'text', content: url, clientId: 'n' + Date.now() + Math.random().toString(36).slice(2, 8) });
+          ok++;
+        } catch { /* on continue avec les autres */ }
+      }
+      toast(ok ? 'Envoyé à ' + ok + ' personne' + (ok > 1 ? 's' : '') : 'Envoi impossible'); if (ok) wrap.remove(); else { sendBtn.disabled = false; sendBtn.textContent = 'Réessayer'; }
+    };
     wrap.addEventListener('click', async (e) => {
       const b = e.target.closest('button'); if (e.target === wrap || (b && b.dataset.a === 'close')) return wrap.remove();
       if (!b) return;
       if (b.dataset.a === 'copy') { try { await navigator.clipboard.writeText(url); toast('Lien copié'); } catch { toast(url); } wrap.remove(); }
-      else if (b.dataset.a === 'native') { try { await navigator.share({ title: d.title || text, text, url }); } catch { /* annulé */ } wrap.remove(); }
-      else if (b.dataset.id) { try { await window.jxApi('POST', '/api/conversations/' + b.dataset.id + '/messages', { content: (text ? text + ' ' : '') + url, type: 'text', clientId: 'n' + Date.now() + Math.random().toString(36).slice(2, 8) }); toast('Envoyé'); wrap.remove(); } catch { toast('Envoi impossible'); } }
+      else if (b.dataset.a === 'native') { try { await navigator.share({ title: title || text, text, url }); } catch { /* annulé */ } wrap.remove(); }
     });
   };
   addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-post-action="share"]'); if (!b) return;
     e.preventDefault(); e.stopImmediatePropagation();
     const post = b.closest('.post-card'), who = post?.querySelector('.post-author strong')?.textContent || '';
-    window.jxShare({ title: 'Publication de ' + who, text: (post?.querySelector('.post-copy')?.textContent || '').slice(0, 140), url: location.origin + '/lapage/' + encodeURIComponent(who) });
+    window.jxShare({ title: 'Publication de ' + who, text: (post?.querySelector('.post-copy')?.textContent || '').trim().slice(0, 140), image: post?.querySelector('.gallery-item img')?.src || '', url: location.origin + '/lapage/' + encodeURIComponent(who) });
   }, true);
 
   /* ============================================================

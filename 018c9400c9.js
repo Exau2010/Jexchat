@@ -8,7 +8,8 @@ const keep=()=>save("jx-set",S);window.jxSet=o=>{Object.assign(S,o);keep()};
 const TYPES={like:"J’aime",comment:"Commentaires",follow:"Nouveaux abonnés",mention:"Mentions",msg:"Messages",story:"Réactions aux stories",share:"Partages",invite:"Invitations"};
 const H=36e5,now=Date.now();
  const seed=[];
-let N=load("jx-notifs2",null)||seed.map(([t,w,a,x,h],i)=>({id:i,t,w,a,x:t==="comment"?"a commenté votre publication":x,q:t==="comment"?"Superbe ! J’aimerais bien savoir comment vous avez créé cet effet.":"",at:now-h*H,u:i<3||t==="invite"})).sort((a,b)=>b.at-a.at);
+try{localStorage.removeItem("jx-notifs2")}catch{}
+let N=seed.map(([t,w,a,x,h],i)=>({id:i,t,w,a,x:t==="comment"?"a commenté votre publication":x,q:t==="comment"?"Superbe ! J’aimerais bien savoir comment vous avez créé cet effet.":"",at:now-h*H,u:i<3||t==="invite"})).sort((a,b)=>b.at-a.at);
 const vis=()=>N.filter(n=>!S.off[n.t]&&!S.blocked.includes(n.w));
 const page=document.createElement("section");page.className="jx-page";sc.appendChild(page);
 let view="",tab="all",menu=null;

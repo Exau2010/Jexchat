@@ -16,11 +16,11 @@ async function build() {
     ...CHANNELS.map(async (h) => {
       const [c] = await yt('channels', { part: 'contentDetails', forHandle: '@' + h });
       if (!c) return;
-      (await yt('playlistItems', { part: 'contentDetails', playlistId: c.contentDetails.relatedPlaylists.uploads, maxResults: 12 })).forEach((i) => ids.set(i.contentDetails.videoId, 'Tout'));
+      (await yt('playlistItems', { part: 'contentDetails', playlistId: c.contentDetails.relatedPlaylists.uploads, maxResults: 25 })).forEach((i) => ids.set(i.contentDetails.videoId, 'Tout'));
     }),
     ...Object.entries(POPULAR).map(async ([cat, id]) => (await yt('videos', { part: 'id', chart: 'mostPopular', regionCode: 'FR', videoCategoryId: id, maxResults: 8 })).forEach((v) => ids.set(v.id, cat))),
     // La recherche coûte 100 unités de quota : seulement deux, au rythme du cache.
-    ...[['Podcasts', { q: 'podcast français' }], ['En direct', { eventType: 'live', q: 'direct' }]].map(async ([cat, p]) => (await yt('search', { part: 'id', type: 'video', relevanceLanguage: 'fr', order: 'viewCount', maxResults: 8, ...p })).forEach((v) => ids.set(v.id.videoId, cat))),
+    ...[['Podcasts', { q: 'podcast français' }], ['En direct', { eventType: 'live', q: 'direct' }], ['Tout', { q: '#shorts', videoDuration: 'short', maxResults: 40 }], ['Tout', { q: '#shorts humour', videoDuration: 'short', maxResults: 40 }], ['Tout', { q: '#shorts musique', videoDuration: 'short', maxResults: 40 }]].map(async ([cat, p]) => (await yt('search', { part: 'id', type: 'video', relevanceLanguage: 'fr', order: 'viewCount', maxResults: 8, ...p })).forEach((v) => ids.set(v.id.videoId, cat))),
   ]);
   const all = [...ids.keys()], out = [];
   for (let i = 0; i < all.length; i += 50) out.push(...await yt('videos', { part: 'snippet,statistics,contentDetails', id: all.slice(i, i + 50).join(',') }));
@@ -38,8 +38,9 @@ exports.mount = (app, sec) => {
     if (!process.env.YOUTUBE_API_KEY) return res.status(503).json({ error: 'Clé YouTube absente.' });
     try {
       if (!cache) { refresh(); await pending; } else if (Date.now() - at > 3 * 3600e3) refresh();
-      res.setHeader('Cache-Control', 'private, max-age=300');
-      res.json(cache || []);
+      res.setHeader('Cache-Control', 'no-store'); // contenu mélangé à chaque actualisation
+      const l = (cache || []).slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+      res.json(l);
     } catch (e) { console.warn('[News]', e.message); res.status(502).json({ error: 'News indisponibles.' }); }
   });
 };

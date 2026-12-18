@@ -205,7 +205,8 @@ function mount(app, sec) {
 
     const stillAdmin = (adminSessions.get(uid) || 0) > Date.now() && (req.user.roles || []).some((r) => ['ADMIN', 'OWNER'].includes(r));
     if (!stillAdmin) adminSessions.delete(uid);
-    let system = BASE + knowledge;
+    const nm = String((req.body && req.body.companion) || '').replace(/[^\p{L}\p{N} '’-]/gu, '').trim().slice(0, 16);
+    let system = (nm ? BASE.replace(/^Tu es JexAi, l'assistant intégré à JexChat\./, `Tu t'appelles ${nm} : c'est le nom que l'utilisateur t'a donné, tu es son compagnon 3D dans JexChat. Ne dis jamais que tu t'appelles JexAi et ne te présente jamais sous ce nom : ton seul nom est ${nm}.`) : BASE) + knowledge;
     if (stillAdmin) system += ADMIN + '\nRoutes API (extraites de server.js) :\n' + routeList();
     const clean = msgs.map((m) => ({ role: m.role, content: scrub(m.content).replace(new RegExp(process.env.JEXAI_ADMIN_CODE || '$^', 'gi'), '[retiré]') }));
 

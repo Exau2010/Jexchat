@@ -66,7 +66,7 @@ self.addEventListener('notificationclick', (event) => {
 // ─── Mode connexion instable : coquille de l'application gardée en cache ────────────────────
 // Réseau d'abord (toujours la dernière version quand la connexion marche), cache en secours quand
 // elle tombe : l'application s'ouvre même hors ligne. Jamais d'API ni de Socket.IO en cache.
-const SHELL_CACHE = 'jx-shell-propre-1';
+const SHELL_CACHE = 'jx-shell-propre-2';
 const SHELL_URLS = ['/', '/jex-bridge.js', '/icon-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -91,7 +91,7 @@ self.addEventListener('fetch', (event) => {
   if (isNav && !(url.pathname === '/' || url.pathname === '/messages' || url.pathname === '/settings' || url.pathname.startsWith('/lapage/'))) return;
   if (!isNav && !/\.(css|js|png|webmanifest|ico|svg)$/i.test(url.pathname)) return;
   event.respondWith(
-    fetch(req).then((res) => {
+    fetch(req, { cache: 'no-cache' }).then((res) => {
       if (res && res.ok && res.type === 'basic') {
         const copy = res.clone();
         const key = isNav ? '/' : req;

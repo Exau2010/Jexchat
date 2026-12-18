@@ -180,9 +180,10 @@ app.get('/firebase-messaging-sw.js', (req, res) => {
 });
 
 // ─── Routes: Static Pages ──────────────────────────────────────────────────────
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
-app.get('/messages', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
-app.get('/settings', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+const sendIndex = (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.sendFile(path.join(__dirname, 'index.html')); }; // la page n'est JAMAIS gardée en cache : les mises à jour arrivent toujours
+app.get('/', sendIndex);
+app.get('/messages', sendIndex);
+app.get('/settings', sendIndex);
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'admin.html')));
 app.get('/informations', (req, res) => res.sendFile(path.join(__dirname, 'informations.html')));
 

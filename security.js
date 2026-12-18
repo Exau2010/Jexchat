@@ -158,7 +158,8 @@ function validateImageUrl(url) {
 
 function validateReactionType(type) {
   const allowed = ['heart', 'thumbsup', 'thumbsdown', 'laugh', 'wow', 'sad', 'angry'];
-  if (!allowed.includes(type)) return { valid: false, error: 'Réaction invalide.' };
+  const emoji = typeof type === 'string' && type.length <= 24 && /^[\p{Extended_Pictographic}\u200d\ufe0f\u20e3\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}#*0-9]+$/u.test(type) && /\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]/u.test(type);
+  if (!allowed.includes(type) && !emoji) return { valid: false, error: 'Réaction invalide.' };
   return { valid: true };
 }
 

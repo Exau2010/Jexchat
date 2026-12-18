@@ -209,6 +209,7 @@
   const esc2 = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const toast = (m) => { try { (window.showToast || parent.showToast)(m); } catch { /* ignore */ } };
   window.jxShare = function (d) {
+    if (typeof d === 'string') d = { title: d, url: arguments[1] };
     d = d || {}; const url = d.url || location.href, title = d.title || '', text = d.text || '';
     const api = window.jxApi || (parent !== window && parent.jxApi);
     document.querySelector('.jx-share')?.remove();

@@ -52,11 +52,19 @@ function card(p) {
   else if (p.mediaUrl && p.mediaType !== 'image') { const a = document.createElement('a'); a.href = p.mediaUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = p.mediaUrl; el.querySelector('p')?.after(a); }
   return el;
 }
+let feedSkip = 0, feedBusy = false, feedEnd = false;
 async function feed() {
   const list = await api('GET', '/api/posts?limit=20'), box = q('#feedContent');
   box.querySelectorAll('.post-card').forEach((c) => c.remove());
   list.forEach((p) => box.appendChild(card(p)));
+  feedSkip = list.length; feedEnd = list.length < 20;
 }
+async function feedMore() { // défilement infini : la suite arrive avant d'atteindre le bas
+  if (feedBusy || feedEnd) return; feedBusy = true;
+  try { const l = await api('GET', '/api/posts?limit=20&skip=' + feedSkip), box = q('#feedContent'); l.forEach((p) => box.appendChild(card(p))); feedSkip += l.length; if (l.length < 20) feedEnd = true; } catch { /* réessai au prochain scroll */ }
+  feedBusy = false;
+}
+addEventListener('scroll', (e) => { const t = e.target; if (t && t.id === 'feedScroll' && t.scrollTop + t.clientHeight > t.scrollHeight - 1000) feedMore(); }, true);
 function setLike(card, liked, count) {
   card.classList.toggle('is-liked', !!liked);
   card.querySelectorAll('[data-post-action="like"]').forEach((x) => x.classList.toggle('is-liked', !!liked));
@@ -97,10 +105,11 @@ async function loadStories() {
 }
 /* ---- profil d'un utilisateur (clic sur un nom ou une photo) ---- */
 async function openUserProfile(name) {
-  name = String(name || '').trim().replace(/^@/, ''); if (!name || /^(Moi|You)$/i.test(name) || name === me.username) return typeof openProfileModal === 'function' && name === me.username ? openProfileModal() : undefined;
+  name = String(name || '').trim().replace(/^@/, ''); if (!name || /^(Moi|You)$/i.test(name) || name === me.username) return name === me.username ? document.querySelector('.profile-copy,.m-btn.me')?.click() : undefined;
   try {
     const p = await api('GET', '/api/profile/u/' + encodeURIComponent(name));
     let posts = []; try { posts = await api('GET', '/api/posts/user/' + p.id + '?limit=30'); } catch {}
+    if (window.jxPf) { window.jxPf.openUser({ id: p.id, username: p.username, name: p.name || p.username, bio: p.bio || '', loc: p.loc || '', avatar: av(p), posts: posts.filter((x) => x.mediaType === 'image' && x.mediaUrl).map((x) => x.mediaUrl), following: !!p.following }); return; }
     const st = p.stats || {}, esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
     const imgs = posts.filter((x) => x.mediaType === 'image' && x.mediaUrl).map((x) => '<img src="' + esc(x.mediaUrl) + '" alt="" loading="lazy">').join('');
     modalShell('Profil', '<div class="jx-up"><img class="up-av" src="' + esc(av(p)) + '" alt="' + esc(p.username) + '"><h3 style="margin:10px 0 2px">' + esc(p.name || p.username) + '</h3><div style="color:#778">@' + esc(p.username) + '</div>' + (p.bio ? '<p>' + esc(p.bio) + '</p>' : '') + (p.loc ? '<div style="color:#778;font-size:13px">' + esc(p.loc) + '</div>' : '') +
@@ -110,12 +119,15 @@ async function openUserProfile(name) {
     if (fb) fb.onclick = async () => { try { const r = await api('POST', '/api/follow/' + p.id); fb.textContent = r.following ? 'Abonné' : 'Suivre'; } catch (err) { say(err); } };
   } catch (err) { say(err); }
 }
+window.jxProfile = (n) => openUserProfile(n);
 addEventListener('click', (e) => {
   let name = null;
   const pa = e.target.closest('.post-head .avatar, .post-head .jx-av, .post-author');
+  const jn = e.target.closest('.jn-av, .jn-body b');
   const ct = e.target.closest('.contact-row .avatar, .contact-row .jx-av, .request-row .avatar, .request-row .jx-av, .request-row strong, .comment .avatar, .comment .jx-av, .comment strong');
   const sv = e.target.closest('#storyViewerAvatar, #storyViewerName');
-  if (pa) name = pa.closest('.post-head')?.querySelector('.post-author strong')?.textContent;
+  if (jn) name = jn.closest('.jn-row')?.querySelector('.jn-body b')?.textContent;
+  else if (pa) name = pa.closest('.post-head')?.querySelector('.post-author strong')?.textContent;
   else if (ct) { const row = ct.closest('.contact-row, .request-row, .comment'); name = row?.dataset.contactName || row?.querySelector('strong')?.textContent; }
   else if (sv) { const s = stories[activeStory]; if (s?.uid) { name = s.name; closeStory(); } }
   if (!name) return;
@@ -124,7 +136,7 @@ addEventListener('click', (e) => {
 addEventListener('click', (e) => {
   if (!e.target.closest('.pf [data-p="story"]')) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  const i = stories.findIndex((s) => s.name === me.username);
+  const i = stories.findIndex((s) => s.name === (window.jxPfUser || me.username));
   if (i < 0) return say('Aucune story pour le moment');
   q('#storyViewer').style.zIndex = '200'; openStory(i);
 }, true);
@@ -133,20 +145,20 @@ addEventListener('click', (e) => {
 let frame = null;
 const inFrame = `(()=>{const api=parent.jxApi,me=parent.jxMe();
  const mine=m=>String(m.senderId)===String(me.id)||(m.sender&&m.sender.username===me.username);
- const map=m=>{const t=m.type==='deleted'?'Message supprimé':m.type==='expired'?'Message expiré':(m.content||(m.type==='image'||m.type==='sticker'?'':m.url)||'');const o={id:m.id,sender:mine(m)?'You':(m.sender&&m.sender.username)||'',own:mine(m),text:t,time:parent.jxHm(m.createdAt),at:new Date(m.createdAt).getTime()||0};if((m.type==='image'||m.type==='sticker')&&m.url)o.photos=[m.url];return o};
+ const map=m=>{const t=m.type==='deleted'?'Message supprimé':m.type==='expired'?'Message expiré':(m.content||(m.type==='image'||m.type==='sticker'?'':m.url)||'');const o={id:m.id,sender:mine(m)?'You':(m.sender&&m.sender.username)||'',own:mine(m),text:t,time:parent.jxHm(m.createdAt),at:new Date(m.createdAt).getTime()||0};if((m.type==='image'||m.type==='sticker')&&m.url)o.photos=[m.url];if(m.type==='sticker')o.sticker=true;o.reactions=(m.reactions||[]).map(r=>({me:String(r.userId&&r.userId._id||r.userId)===String(me.id),t:r.type}));return o};
  const paint=renderConversation,send=sendMessage,done=new Set();const sty=document.createElement('style');sty.textContent='@keyframes jxsh{to{background-position:-200% 0}}.jx-sk-msgs{padding:18px}.jx-b{display:block;height:38px;margin:14px 0;border-radius:18px;background:linear-gradient(90deg,#e8ecf5 25%,#f4f6fb 50%,#e8ecf5 75%) 0 0/200% 100%;animation:jxsh 1.2s linear infinite}.jx-b.r{margin-left:auto}.jx-msg-err{text-align:center;color:#888;margin:30px}.jx-msg-err button{display:block;margin:12px auto 0;padding:9px 18px;border:0;border-radius:99px;background:#2177ed;color:#fff;font-size:14px;cursor:pointer}';document.head.appendChild(sty);const FK=/randomuser|unsplash|pexels|picsum/,bl=()=>document.querySelectorAll('img').forEach(i=>{if(FK.test(i.src))i.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='});new MutationObserver(bl).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});bl();
  const stream=()=>document.querySelector('.message-stream'),SK='<div class=jx-sk-msgs>'+[0,1,0,1,0].map((r,n)=>'<i class="jx-b '+(r?'r':'')+'" style="width:'+(40+n*9)+'%"></i>').join('')+'</div>';
  const NONE=()=>({id:'none',name:'Aucune discussion',status:'',initials:'',isGroup:false,time:'',preview:'',unread:false,messages:[]});
  async function load(id){if(id==='none')return;const st=stream();if(st)st.innerHTML=SK;let l;try{l=await api('GET','/api/conversations/'+id+'/messages?limit=50')}catch(e){done.delete(id);const s2=stream();if(s2){s2.innerHTML='<div class="jx-msg-err">Impossible de charger les messages ('+(e.message||'erreur')+')<button type="button">Réessayer</button></div>';s2.querySelector('button').onclick=()=>load(id)}return}const c=chats.find(x=>x.id===id);if(!c)return;c.messages=(Array.isArray(l)?l:l.messages||[]).filter(m=>m.type!=='expired'&&m.type!=='deleted'&&!m.expired&&!m.deleted).map(map).sort((a,b)=>a.at-b.at);done.add(id);if(currentChat()===c)paint();api('POST','/api/conversations/'+id+'/seen').catch(()=>{});c.unread=false;renderChats()}
  renderConversation=function(k){paint(k);const c=currentChat();if(c&&!done.has(c.id))load(c.id)};
- sendMessage=function(t){t=t.trim();if(!t)return;const c=currentChat();if(c.id==='none'){showToast('Ouvrez une discussion depuis la page Personnes.','info');return}api('POST','/api/conversations/'+c.id+'/messages',{content:t,type:'text',clientId:'n'+Date.now()+Math.random().toString(36).slice(2,8)}).then(()=>{send(t);c.preview=t;c.time=parent.jxHm(Date.now());renderChats()}).catch(e=>showToast(e.message,'info'))};
- (()=>{const e=document.getElementById('currentChatStatus'),d=document.querySelector('.status-dot');if(!e||!d)return;const f=()=>{d.style.display=/^(En ligne|Active now)$/.test(e.textContent.trim())?'':'none'};new MutationObserver(f).observe(e,{childList:true,characterData:true,subtree:true});f()})();window.jxPresence=(u,on)=>{let hit=false;chats.forEach(c=>{if(!c.isGroup&&c.uname===u){c.status=on?'En ligne':'Hors ligne';hit=true}});if(!hit)return;renderChats();const c=currentChat();if(c&&c.uname===u){const e=document.getElementById('currentChatStatus');if(e)e.textContent=c.status;window.jxDot&&window.jxDot()}};window.jxIncoming=m=>{const id=String(m.conversationId),c=chats.find(x=>x.id===id);if(!c)return sync();if(m.sender&&m.sender.username===me.username)return;if(done.has(id)||c===currentChat()){c.messages.push(map(m))}c.preview=m.content||'';c.time=parent.jxHm(m.createdAt||Date.now());if(c!==currentChat())c.unread=true;renderChats();if(c===currentChat()){paint(true);api('POST','/api/conversations/'+id+'/seen').catch(()=>{})}};
+ sendMessage=function(t){t=t.trim();if(!t)return;const c=currentChat();if(c.id==='none'){showToast('Ouvrez une discussion depuis la page Personnes.','info');return}api('POST','/api/conversations/'+c.id+'/messages',{content:t,type:'text',clientId:'n'+Date.now()+Math.random().toString(36).slice(2,8)}).then(r=>{send(t);const mm=r&&(r.message||r),L=c.messages[c.messages.length-1];if(L&&mm&&mm.id){L.id=mm.id;const rows=document.querySelectorAll('.message-row');if(rows.length)rows[rows.length-1].dataset.mid=mm.id}c.preview=t;c.time=parent.jxHm(Date.now());renderChats()}).catch(e=>showToast(e.message,'info'))};
+ (()=>{const e=document.getElementById('currentChatStatus'),d=document.querySelector('.status-dot');if(!e||!d)return;const f=()=>{d.style.display=/^(En ligne|Active now)$/.test(e.textContent.trim())?'':'none'};new MutationObserver(f).observe(e,{childList:true,characterData:true,subtree:true});f()})();document.addEventListener('click',e=>{const t=e.target.closest('#headerAvatar,#currentChatName,.message-row:not(.own) .avatar,.message-row:not(.own) .message-meta strong,.participant-row');if(!t)return;let n='';const row=t.closest('.message-row');if(row)n=(row.querySelector('.message-meta strong')||{}).textContent||'';else{const c=currentChat();n=t.dataset&&t.dataset.personName||(c&&!c.isGroup?c.uname:'')}if(!n||n==='You')return;e.preventDefault();e.stopPropagation();parent.jxProfile&&parent.jxProfile(n)},true);window.jxPresence=(u,on)=>{let hit=false;chats.forEach(c=>{if(!c.isGroup&&c.uname===u){c.status=on?'En ligne':'Hors ligne';hit=true}});if(!hit)return;renderChats();const c=currentChat();if(c&&c.uname===u){const e=document.getElementById('currentChatStatus');if(e)e.textContent=c.status;window.jxDot&&window.jxDot()}};window.jxIncoming=m=>{const id=String(m.conversationId),c=chats.find(x=>x.id===id);if(!c)return sync();if(m.sender&&m.sender.username===me.username)return;if(done.has(id)||c===currentChat()){c.messages.push(map(m))}c.preview=m.content||'';c.time=parent.jxHm(m.createdAt||Date.now());if(c!==currentChat())c.unread=true;renderChats();if(c===currentChat()){paint(true);api('POST','/api/conversations/'+id+'/seen').catch(()=>{})}};
  async function sync(tries){tries=tries||0;let l=null;try{l=await(parent.jxConvs||api('GET','/api/conversations'))}catch(e){}parent.jxConvs=null;
   if(!Array.isArray(l)){if(tries<3)return setTimeout(()=>sync(tries+1),1200*(tries+1));l=[]}
   const keep=activeChatId;
   if(!l.length){chats.splice(0,chats.length,NONE());activeChatId='none';renderChats();paint();window.jxSkOff&&window.jxSkOff();return}
   chats.splice(0,chats.length,...l.map(c=>{const o=c.otherUser||(c.members||[]).find(m=>String(m.id)!==String(me.id))||{};return{id:String(c.id||c._id),name:c.name||o.username||'Discussion',avatar:c.type==='group'?'':(o.avatarUrl||(o.username?'jxav:'+encodeURIComponent(o.username):'')),status:c.type==='group'?(c.members||[]).length+' membres':(o.isOnline?'En ligne':'Hors ligne'),initials:(c.name||o.username||'?').slice(0,2).toUpperCase(),uname:o.username||'',isGroup:c.type==='group',time:c.lastMessage&&c.lastMessage.createdAt?parent.jxHm(c.lastMessage.createdAt):'',preview:c.lastMessage&&c.lastMessage.content||'',unread:c.unreadCount>0,messages:[]}}));
-  done.clear();activeChatId=chats.some(c=>c.id===keep)?keep:chats[0].id;renderChats();renderConversation();window.jxSkOff&&window.jxSkOff()}
+  done.clear();const w=parent.jxWant;parent.jxWant=null;activeChatId=chats.some(c=>c.id===w)?w:(chats.some(c=>c.id===keep)?keep:chats[0].id);renderChats();renderConversation();window.jxSkOff&&window.jxSkOff()}
  (()=>{const l=document.getElementById('chatList');if(!l||!l.parentNode)return;const st=document.createElement('style');st.textContent='@keyframes jxs{to{background-position:-200% 0}}.jx-ms{display:flex;gap:10px;align-items:center;padding:10px 6px}.jx-ms i{width:40px;height:40px;border-radius:50%;flex:none}.jx-ms b{display:block;height:11px;border-radius:6px;margin:6px 0;width:70%}.jx-ms i,.jx-ms b{background:linear-gradient(90deg,#e8ecf5 25%,#f4f6fb 50%,#e8ecf5 75%) 0 0/200% 100%;animation:jxs .9s linear infinite}.jx-ms b+b{width:45%}';document.head.appendChild(st);const k=document.createElement('div');k.id='jxSk';k.innerHTML=Array(8).join('<div class="jx-ms"><i></i><div style="flex:1"><b></b><b></b></div></div>');l.parentNode.insertBefore(k,l);l.style.display='none';window.jxSkOff=()=>{const e=document.getElementById('jxSk');if(e)e.remove();l.style.display=''};setTimeout(()=>window.jxSkOff(),6000)})();
 
  const STK=['https://i.pinimg.com/736x/0f/09/ff/0f09ff183c99ba379f80e0acd1203064.jpg','https://i.pinimg.com/736x/cc/1f/b5/cc1fb5ab3e35af2c24f20797998b3d63.jpg','https://i.pinimg.com/736x/eb/74/55/eb74551ba45245864c91715c760f1947.jpg','https://i.pinimg.com/1200x/10/d7/7b/10d77ba986861bb4db06e2d880ffa116.jpg','https://i.pinimg.com/736x/eb/92/96/eb9296056777acd3f761911e1f909aee.jpg','https://i.pinimg.com/736x/40/ec/a3/40eca3d466642552488aba862d87aedf.jpg','https://i.pinimg.com/736x/07/96/b7/0796b728b66f3b4d6ba3a758874174f3.jpg','https://i.pinimg.com/736x/3c/83/d9/3c83d90757762062136b01956692e419.jpg','https://i.pinimg.com/1200x/1c/46/27/1c46271ee445e668d5083140bb087e3d.jpg','https://i.pinimg.com/736x/ea/8e/d0/ea8ed0f1c726f559517d3204459f5e00.jpg','https://i.pinimg.com/736x/ec/6a/e8/ec6ae857e3ebf16fd618c0d93a3ecb24.jpg','https://i.pinimg.com/736x/b3/6d/58/b36d585344e5447b539354c14d1e687e.jpg','https://i.pinimg.com/736x/f5/e9/53/f5e95356af721175ce2b400f52c52c45.jpg','https://i.pinimg.com/736x/8f/37/62/8f3762a7628589f6bed25ac988ad9d93.jpg','https://i.pinimg.com/736x/9f/cd/13/9fcd13626f39bace5fb226f3a0928a55.jpg','https://i.pinimg.com/736x/ec/4d/23/ec4d235ed3c5c29520435967e112756e.jpg','https://i.pinimg.com/736x/bc/98/0a/bc980a481be06b58cf992df8abcf03bd.jpg','https://i.pinimg.com/736x/e1/82/fe/e182fe6bc58a4d6e87959b1820830675.jpg','https://i.pinimg.com/736x/c3/64/31/c364315df829d39ef8da0604a3478c46.jpg','https://i.pinimg.com/736x/b9/15/81/b91581dafa7698da6f4ad6c293859659.jpg','https://i.pinimg.com/736x/f5/53/0a/f5530acce8c95fe8ac07417c2ec281f4.jpg','https://i.pinimg.com/736x/f5/e3/0c/f5e30c2747cc2c7343887a0525dd9e2c.jpg','https://i.pinimg.com/736x/8b/9c/62/8b9c6292ad402ec6ca7903670b53cf37.jpg','https://i.pinimg.com/736x/cc/7c/3c/cc7c3c5ce61aac200bc2868716bf4dc0.jpg','https://i.pinimg.com/736x/4f/4f/ab/4f4fab04ef810c7a8d17b6e1c8f55590.jpg','https://i.pinimg.com/736x/81/7a/a3/817aa3de4d4dc3088361669fa4cede51.jpg','https://i.pinimg.com/736x/9e/ed/3d/9eed3db3ac2a5cc0184164f0364ba882.jpg','https://i.pinimg.com/736x/32/ec/0c/32ec0c2f610650b37d7e39b8ef62c64b.jpg','https://i.pinimg.com/736x/0d/c7/cb/0dc7cbbef773271cbbab6f53a2a698a7.jpg','https://i.pinimg.com/1200x/ca/57/25/ca5725a756a46c9cdd2a004ff4cc5753.jpg','https://i.pinimg.com/736x/84/14/8e/84148ee86f4a6896ad6b2402cb2290ee.jpg','https://i.pinimg.com/736x/0a/27/47/0a2747247bb73753363f58265d0584bc.jpg','https://i.pinimg.com/736x/b4/c4/1a/b4c41a0e60b1afd0986a01a1c3b0b33e.jpg','https://i.pinimg.com/736x/ed/0b/13/ed0b134fec9c64a6a3004a79a8d0296d.jpg','https://i.pinimg.com/736x/2b/95/d3/2b95d38cc156614f07835282c7a117b6.jpg','https://i.pinimg.com/736x/91/2f/05/912f05a22ab296ab6e1fb01a006eaf3f.jpg','https://i.pinimg.com/736x/0f/77/b6/0f77b6d3cf4004af832b643471637cf6.jpg'];
@@ -154,7 +166,7 @@ const inFrame = `(()=>{const api=parent.jxApi,me=parent.jxMe();
   const panel=document.createElement('div');panel.id='jxStk';panel.hidden=true;document.body.appendChild(panel);
   const SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v-1a8 8 0 1 0-8 8h1l7-7z"/><path d="M20 12h-3a4 4 0 0 0-4 4v4"/><circle cx="9" cy="10" r=".8" fill="currentColor"/><circle cx="15" cy="10" r=".8" fill="currentColor"/><path d="M9 14.5c.9.8 2.1 1 3 .6"/></svg>';
   function sendSticker(u){const c=currentChat();if(!c||c.id==='none'){showToast('Ouvrez une discussion depuis la page Personnes.','info');return}panel.hidden=true;
-   api('POST','/api/conversations/'+c.id+'/messages',{type:'sticker',url:u,content:'',clientId:'n'+Date.now()+Math.random().toString(36).slice(2,8)}).then(r=>{const m=r&&(r.message||r);const o=map(m||{});o.own=true;o.sender='You';o.at=Date.now();o.photos=[u];o.text='';if(!m||!m.id||!c.messages.some(x=>x.id===m.id))c.messages.push(o);c.preview='Sticker';c.time=parent.jxHm(Date.now());renderChats();paint(true)}).catch(e=>showToast((e&&e.message)||'Envoi impossible','error'))}
+   api('POST','/api/conversations/'+c.id+'/messages',{type:'sticker',url:u,content:'',clientId:'n'+Date.now()+Math.random().toString(36).slice(2,8)}).then(r=>{const m=r&&(r.message||r);const o=map(m||{});o.own=true;o.sender='You';o.at=Date.now();o.photos=[u];o.sticker=true;o.text='';if(!m||!m.id||!c.messages.some(x=>x.id===m.id))c.messages.push(o);c.preview='Sticker';c.time=parent.jxHm(Date.now());renderChats();paint(true)}).catch(e=>showToast((e&&e.message)||'Envoi impossible','error'))}
   panel.innerHTML=STK.map(u=>'<button type="button" data-u="'+u+'"><img src="'+u+'" alt="sticker" loading="lazy" referrerpolicy="no-referrer"></button>').join('');
   panel.onclick=e=>{const b=e.target.closest('button');if(b)sendSticker(b.dataset.u)};
   document.addEventListener('click',e=>{if(!panel.hidden&&!e.target.closest('#jxStk,#jxStkBtn'))panel.hidden=true});
@@ -261,6 +273,7 @@ window.jxApi = api; window.jxMe = () => me; window.jxHm = hm;
   await Promise.allSettled([feed(), loadStories(), prof.then(paintMe)]); document.querySelectorAll('.jx-skel').forEach((x) => x.remove());
   if (window.io) {
     const s = window.io({ withCredentials: true });
+    s.on('message_reaction', (m) => frame?.contentWindow.jxReact?.(m.message || m));
     s.on('new_message', (m) => frame?.contentWindow.jxIncoming?.(m.message || m));
     s.on('post_created', () => feed().catch(() => {}));
     s.on('post_liked', (d) => window.jxSetLike(d.postId, d.likesCount));

@@ -11,7 +11,7 @@ const api = async (method, url, body) => {
 const say = (e) => window.showToast?.(e.message || e);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const svg = (t) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900"><rect width="100%" height="100%" fill="#2457d6"/><text x="300" y="450" fill="#fff" font-size="34" font-family="sans-serif" text-anchor="middle">${esc(String(t || '').slice(0, 40))}</text></svg>`);
-const av = (u) => u?.avatarUrl || svg((u?.username || '?')[0].toUpperCase());
+const av = (u) => u?.avatarUrl || 'jxav:' + encodeURIComponent(u?.username || '?'); // sans photo : avatar animé généré (jex-extras.js)
 const hm = (d) => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 let me = null;
 

@@ -226,7 +226,8 @@ function generateShortToken() {
 // ─── Security Headers Middleware ───────────────────────────────────────────────
 function securityHeaders(req, res, next) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
+  // SAMEORIGIN (et non DENY) : la page News est affichée en iframe depuis le même site.
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('X-XSS-Protection', '1; mode=block');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
@@ -241,7 +242,7 @@ function securityHeaders(req, res, next) {
       "media-src 'self' https: blob:",
       "connect-src 'self' wss: ws: https://www.googleapis.com https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com https://fcm.googleapis.com",
       "worker-src 'self' blob:",
-      "frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
+      "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com",
     ].join('; ')
   );
   next();

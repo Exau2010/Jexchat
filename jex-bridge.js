@@ -28,7 +28,12 @@ addEventListener('submit', async (e) => {
     await api('POST', signup ? '/api/auth/register' : '/api/auth/login', { username, password });
     if (signup) { // le parcours d’accueil du design (choix du compagnon) continue normalement
       localStorage.removeItem('jx_users'); form.dataset.pass = '1'; await form.onsubmit({ preventDefault() {} }); delete form.dataset.pass;
-    } else { sessionStorage.jx_ok = '1'; location.reload(); }
+    } else {
+      // le compagnon choisi est rattaché au COMPTE (plus au navigateur) : on le restaure avant de recharger
+      const pr = await api('GET', '/api/me/profile').catch(() => null);
+      if (pr?.comp?.k) localStorage.jx_comp = JSON.stringify({ k: pr.comp.k, n: pr.comp.n });
+      sessionStorage.jx_ok = '1'; location.reload();
+    }
   } catch (err) { q('#jx-err').textContent = err.message; }
 }, true);
 
@@ -48,9 +53,17 @@ async function feed() {
   box.querySelectorAll('.post-card').forEach((c) => c.remove());
   list.forEach((p) => box.appendChild(card(p)));
 }
+function setLike(card, liked, count) {
+  card.classList.toggle('is-liked', !!liked);
+  card.querySelectorAll('[data-post-action="like"]').forEach((x) => x.classList.toggle('is-liked', !!liked));
+  if (typeof count === 'number') card.querySelectorAll('.like-total').forEach((x) => { x.textContent = count; });
+}
+window.jxSetLike = (id, count) => document.querySelectorAll(`.post-card[data-id="${CSS.escape(String(id))}"]`).forEach((c) => setLike(c, c.classList.contains('is-liked'), count));
 addEventListener('click', (e) => {
-  const b = e.target.closest('[data-post-action="like"]'), id = b?.closest('.post-card')?.dataset.id;
-  if (id) api('POST', `/api/posts/${id}/like`).catch(say);
+  const b = e.target.closest('[data-post-action="like"]'), card = b?.closest('.post-card'), id = card?.dataset.id;
+  if (!id) return;
+  // l’affichage immédiat vient du design ; on le remplace ensuite par la vraie valeur du serveur
+  api('POST', `/api/posts/${id}/like`).then((r) => { if (r) setLike(card, r.liked, r.likesCount); }).catch((err) => { say(err); feed().catch(() => {}); });
 }, true);
 addEventListener('submit', async (e) => {
   if (!['createPostForm', 'inlineComposer'].includes(e.target.id)) return;
@@ -77,36 +90,30 @@ addEventListener('click', (e) => {
 /* ---- messages ---- */
 let frame = null;
 const inFrame = `(()=>{const api=parent.jxApi,me=parent.jxMe();
- const mine=m=>String(m.senderId)===String(me.id)||(m.sender&&m.sender.username===me.username),map=m=>({id:m.id,sender:mine(m)?'You':m.sender?.username||'',own:mine(m),text:m.content||m.url||'',time:parent.jxHm(m.createdAt)});
- const paint=renderConversation,send=sendMessage,done=new Set();const sty=document.createElement('style');sty.textContent='@keyframes jxsh{to{background-position:-200% 0}}.jx-sk-msgs{padding:18px}.jx-b{display:block;height:38px;margin:14px 0;border-radius:18px;background:linear-gradient(90deg,#e8ecf5 25%,#f4f6fb 50%,#e8ecf5 75%) 0 0/200% 100%;animation:jxsh 1.2s linear infinite}.jx-b.r{margin-left:auto}';document.head.appendChild(sty);const FK=/randomuser|unsplash|pexels|picsum/,bl=()=>document.querySelectorAll('img').forEach(i=>{if(FK.test(i.src))i.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='});new MutationObserver(bl).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});bl();
+ const mine=m=>String(m.senderId)===String(me.id)||(m.sender&&m.sender.username===me.username);
+ const map=m=>{const t=m.type==='deleted'?'Message supprimé':m.type==='expired'?'Message expiré':(m.content||(m.type==='image'?'':m.url)||'');const o={id:m.id,sender:mine(m)?'You':(m.sender&&m.sender.username)||'',own:mine(m),text:t,time:parent.jxHm(m.createdAt),at:new Date(m.createdAt).getTime()||0};if(m.type==='image'&&m.url)o.photos=[m.url];return o};
+ const paint=renderConversation,send=sendMessage,done=new Set();const sty=document.createElement('style');sty.textContent='@keyframes jxsh{to{background-position:-200% 0}}.jx-sk-msgs{padding:18px}.jx-b{display:block;height:38px;margin:14px 0;border-radius:18px;background:linear-gradient(90deg,#e8ecf5 25%,#f4f6fb 50%,#e8ecf5 75%) 0 0/200% 100%;animation:jxsh 1.2s linear infinite}.jx-b.r{margin-left:auto}.jx-msg-err{text-align:center;color:#888;margin:30px}.jx-msg-err button{display:block;margin:12px auto 0;padding:9px 18px;border:0;border-radius:99px;background:#2177ed;color:#fff;font-size:14px;cursor:pointer}';document.head.appendChild(sty);const FK=/randomuser|unsplash|pexels|picsum/,bl=()=>document.querySelectorAll('img').forEach(i=>{if(FK.test(i.src))i.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='});new MutationObserver(bl).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});bl();
  const stream=()=>document.querySelector('.message-stream'),SK='<div class=jx-sk-msgs>'+[0,1,0,1,0].map((r,n)=>'<i class="jx-b '+(r?'r':'')+'" style="width:'+(40+n*9)+'%"></i>').join('')+'</div>';
- async function load(id){if(id==='none')return;const st=stream();if(st)st.innerHTML=SK;let l;try{l=await api('GET','/api/conversations/'+id+'/messages?limit=50')}catch(e){const s2=stream();if(s2)s2.innerHTML='<p style="text-align:center;color:#888;margin:30px">Impossible de charger les messages : '+(e.message||'erreur')+'</p>';throw e}const c=chats.find(x=>x.id===id);if(!c)return;c.messages=(Array.isArray(l)?l:l.messages||[]).map(map);done.add(id);paint();api('POST','/api/conversations/'+id+'/seen').catch(()=>{})}
- renderConversation=function(k){paint(k);const c=currentChat();if(c&&!done.has(c.id))load(c.id).catch(()=>{done.delete(c.id)})};
- sendMessage=function(t){t=t.trim();if(!t)return;const c=currentChat();if(c.id==='none'){send(t);const h=c.messages.filter(m=>m.text).slice(-20).map(m=>({role:m.own?'user':'assistant',content:m.text.slice(0,4000)}));api('POST','/api/jexai',{messages:h}).then(r=>r.reply).catch(e=>e.message).then(x=>{c.messages.push({sender:'JexAi',own:false,text:x,time:parent.jxHm(Date.now())});paint()});return}api('POST','/api/conversations/'+c.id+'/messages',{content:t,type:'text',clientId:'n'+Date.now()+Math.random().toString(36).slice(2,8)}).then(()=>send(t)).catch(e=>showToast(e.message,'info'))};
- window.jxIncoming=m=>{const id=String(m.conversationId),c=chats.find(x=>x.id===id);if(!c)return sync();if(m.sender?.username===me.username)return;c.messages.push(map(m));c.preview=m.content||'';renderChats();if(c===currentChat())paint()};
- async function sync(){const l=await(parent.jxConvs||api('GET','/api/conversations'));parent.jxConvs=null;
-  if(!l.length)return;chats.splice(0,chats.length,...l.map(c=>{c.name=c.name||c.otherUser?.username||((c.members||[]).find(m=>String(m.id)!==String(me.id))||{}).username||'Discussion';return c}).map(c=>({id:String(c.id||c._id),name:c.name,status:c.type==='group'?(c.members||[]).length+' membres':'',initials:c.name.slice(0,2).toUpperCase(),isGroup:c.type==='group',time:c.lastMessage?.createdAt?parent.jxHm(c.lastMessage.createdAt):'',preview:c.lastMessage?.content||'',unread:c.unreadCount>0,messages:[]})));
-  done.clear();activeChatId=chats[0].id;renderChats();renderConversation()}
+ const NONE=()=>({id:'none',name:'Aucune discussion',status:'',initials:'',isGroup:false,time:'',preview:'',unread:false,messages:[]});
+ async function load(id){if(id==='none')return;const st=stream();if(st)st.innerHTML=SK;let l;try{l=await api('GET','/api/conversations/'+id+'/messages?limit=50')}catch(e){done.delete(id);const s2=stream();if(s2){s2.innerHTML='<div class="jx-msg-err">Impossible de charger les messages ('+(e.message||'erreur')+')<button type="button">Réessayer</button></div>';s2.querySelector('button').onclick=()=>load(id)}return}const c=chats.find(x=>x.id===id);if(!c)return;c.messages=(Array.isArray(l)?l:l.messages||[]).map(map).sort((a,b)=>a.at-b.at);done.add(id);if(currentChat()===c)paint();api('POST','/api/conversations/'+id+'/seen').catch(()=>{});c.unread=false;renderChats()}
+ renderConversation=function(k){paint(k);const c=currentChat();if(c&&!done.has(c.id))load(c.id)};
+ sendMessage=function(t){t=t.trim();if(!t)return;const c=currentChat();if(c.id==='none'){showToast('Ouvrez une discussion depuis la page Personnes.','info');return}api('POST','/api/conversations/'+c.id+'/messages',{content:t,type:'text',clientId:'n'+Date.now()+Math.random().toString(36).slice(2,8)}).then(()=>{send(t);c.preview=t;c.time=parent.jxHm(Date.now());renderChats()}).catch(e=>showToast(e.message,'info'))};
+ window.jxIncoming=m=>{const id=String(m.conversationId),c=chats.find(x=>x.id===id);if(!c)return sync();if(m.sender&&m.sender.username===me.username)return;if(done.has(id)||c===currentChat()){c.messages.push(map(m))}c.preview=m.content||'';c.time=parent.jxHm(m.createdAt||Date.now());if(c!==currentChat())c.unread=true;renderChats();if(c===currentChat()){paint(true);api('POST','/api/conversations/'+id+'/seen').catch(()=>{})}};
+ async function sync(tries){tries=tries||0;let l=null;try{l=await(parent.jxConvs||api('GET','/api/conversations'))}catch(e){}parent.jxConvs=null;
+  if(!Array.isArray(l)){if(tries<3)return setTimeout(()=>sync(tries+1),1200*(tries+1));l=[]}
+  const keep=activeChatId;
+  if(!l.length){chats.splice(0,chats.length,NONE());activeChatId='none';renderChats();paint();return}
+  chats.splice(0,chats.length,...l.map(c=>{const o=c.otherUser||(c.members||[]).find(m=>String(m.id)!==String(me.id))||{};return{id:String(c.id||c._id),name:c.name||o.username||'Discussion',avatar:c.type==='group'?'':(o.avatarUrl||''),status:c.type==='group'?(c.members||[]).length+' membres':(o.isOnline?'En ligne':''),initials:(c.name||o.username||'?').slice(0,2).toUpperCase(),isGroup:c.type==='group',time:c.lastMessage&&c.lastMessage.createdAt?parent.jxHm(c.lastMessage.createdAt):'',preview:c.lastMessage&&c.lastMessage.content||'',unread:c.unreadCount>0,messages:[]}}));
+  done.clear();activeChatId=chats.some(c=>c.id===keep)?keep:chats[0].id;renderChats();renderConversation()}
  sync()})()`;
 function inject(f, code) { const s = f.contentDocument.createElement('script'); s.textContent = code; f.contentDocument.body.appendChild(s); }
 
-/* ---- News (YouTube) ---- */
-const newsCode = `(async()=>{const list=await parent.jxApi('GET','/api/news');if(!list.length)return;
- const nf=n=>new Intl.NumberFormat('fr',{notation:'compact'}).format(n),dur=s=>s>=3600?Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
- const map=v=>({...v,avatar:v.image,views:nf(v.views),age:new Date(v.date).toLocaleDateString('fr-FR'),duration:v.live?'DIRECT':dur(v.seconds),durationSec:v.seconds});
- const short=v=>v.seconds>0&&v.seconds<=90;
- videos.splice(0,videos.length,...list.filter(v=>!short(v)).map(map));shorts.splice(0,shorts.length,...list.filter(short).map(map));renderFeed();
- const embed=(box,id)=>{if(!box)return;const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&playsinline=1&rel=0';f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;z-index:5';box.style.position='relative';box.innerHTML='';box.style.aspectRatio='16/9';box.appendChild(f)};
- const op=openPlayer,sv=renderShortsViewer;
- openPlayer=function(id){op(id);if(typeof playerTimer!=='undefined')clearInterval(playerTimer);embed(document.querySelector('.player-stage'),id)};
- renderShortsViewer=function(){sv();const s=shorts[state.shortsIndex];embed(document.querySelector('.short-video-wrap, .short-video'),s.id)};
-})().catch(()=>{})`;
+/* ---- Messages : le code est injecté dans l’iframe (la page News charge ses propres vidéos) ---- */
 new MutationObserver(() => {
   document.querySelectorAll('iframe').forEach((f) => {
-    const code = f.title === 'Messages' ? inFrame : f.title === 'News' ? newsCode : null;
-    if (!code || f.dataset.jx) return;
-    f.dataset.jx = '1'; if (f.title === 'Messages') frame = f;
-    f.addEventListener('load', () => inject(f, code));
+    if (f.title !== 'Messages' || f.dataset.jx) return;
+    f.dataset.jx = '1'; frame = f;
+    f.addEventListener('load', () => inject(f, inFrame));
   });
 }).observe(document.body, { childList: true, subtree: true });
 
@@ -130,23 +137,24 @@ addEventListener('click', (e) => { if (e.target.closest('[data-j="all"]')) api('
 function paintMe(p) {
   window.jxAv = me.avatarUrl || p.avatarUrl || window.jxAv;
   const name = p.name || me.username;
-  localStorage.setItem('jx-set', JSON.stringify({ ...JSON.parse(localStorage.getItem('jx-set') || '{}'), name, handle: me.username, bio: p.bio || '', loc: p.loc || '', site: p.site || '' }));
+  rawSet.call(localStorage, 'jx-set', JSON.stringify({ ...JSON.parse(localStorage.getItem('jx-set') || '{}'), name, handle: me.username, bio: p.bio || '', loc: p.loc || '', site: p.site || '' }));
   window.jxSet?.({ name, handle: me.username, bio: p.bio || '', loc: p.loc || '', site: p.site || '' });
   document.querySelectorAll('.profile-copy strong,.account-menu-heading strong').forEach((x) => { x.textContent = name; });
   document.querySelectorAll('.profile-copy span,.account-menu-heading span').forEach((x) => { x.textContent = '@' + me.username; });
 }
-function watchSettings() {
-  const set = localStorage.setItem.bind(localStorage); let t;
-  Storage.prototype.setItem = new Proxy(Storage.prototype.setItem, { apply(fn, self, [k, v]) {
-    Reflect.apply(fn, self, [k, v]);
-    if (k === 'jx-set') { clearTimeout(t); t = setTimeout(() => { const s = JSON.parse(v); api('PUT', '/api/me/profile', { name: s.name, bio: s.bio, loc: s.loc, site: s.site }).catch(say); }, 800); }
-  } });
-}
+let setT;
+const rawSet = Storage.prototype.setItem;
+Storage.prototype.setItem = function (k, v) {
+  rawSet.call(this, k, v);
+  if (this !== localStorage) return;
+  if (k === 'jx_comp') { try { api('PUT', '/api/me/profile', { comp: JSON.parse(v) }).catch(() => {}); } catch {} }
+  else if (k === 'jx-set' && me) { clearTimeout(setT); setT = setTimeout(() => { try { const x = JSON.parse(v); api('PUT', '/api/me/profile', { name: x.name, bio: x.bio, loc: x.loc, site: x.site }).catch(say); } catch {} }, 800); }
+};
 addEventListener('click', async (e) => {
   if (!e.target.closest('[data-account-action="logout"]')) return;
   e.stopImmediatePropagation();
   await api('POST', '/api/auth/logout').catch(() => {});
-  sessionStorage.removeItem('jx_ok'); localStorage.removeItem('jx-set'); location.reload();
+  sessionStorage.removeItem('jx_ok'); localStorage.removeItem('jx-set'); localStorage.removeItem('jx_comp'); location.reload();
 }, true);
 
 /* ---- IA (avatar), animations de chargement, photos de démonstration ---- */
@@ -167,9 +175,13 @@ window.jxApi = api; window.jxMe = () => me; window.jxHm = hm;
   catch (e) { if (e.status === 401 && sessionStorage.jx_ok) { sessionStorage.removeItem('jx_ok'); location.reload(); } return; }
   me = r.user || r;
   if (!sessionStorage.jx_ok) { sessionStorage.jx_ok = '1'; if (q('#jx')) return location.reload(); }
-  window.jxConvs = api('GET', '/api/conversations').catch(() => []);
+  window.jxConvs = api('GET', '/api/conversations').catch(() => null);
   const prof = api('GET', '/api/me/profile').catch(() => ({}));
-  watchSettings();
+  prof.then((p) => { // appareil/navigateur nouveau : on reprend le compagnon du compte au lieu de redemander
+    let local = null; try { local = JSON.parse(localStorage.jx_comp); } catch {}
+    if (p?.comp?.k && !local?.k && !sessionStorage.jx_cr) { sessionStorage.jx_cr = '1'; localStorage.jx_comp = JSON.stringify({ k: p.comp.k, n: p.comp.n }); location.reload(); }
+    else if (local?.k && !p?.comp?.k) api('PUT', '/api/me/profile', { comp: local }).catch(() => {});
+  });
   
   api('GET', '/api/posts?limit=50').then((l) => { window.jxMine = l.filter((p) => p.author?.username === me.username && p.mediaType === 'image').map((p) => p.mediaUrl); }).catch(() => {});
   q('#feedContent')?.insertAdjacentHTML('afterbegin', '<div class="jx-skel jx-sk"><i class="c"></i><b></b><b class="s"></b><u></u></div><div class="jx-skel jx-sk"><i class="c"></i><b></b><b class="s"></b><u></u></div>');
@@ -178,6 +190,7 @@ window.jxApi = api; window.jxMe = () => me; window.jxHm = hm;
     const s = window.io({ withCredentials: true });
     s.on('new_message', (m) => frame?.contentWindow.jxIncoming?.(m.message || m));
     s.on('post_created', () => feed().catch(() => {}));
+    s.on('post_liked', (d) => window.jxSetLike(d.postId, d.likesCount));
     s.on('story_created', () => loadStories().catch(() => {}));
   }
 })();

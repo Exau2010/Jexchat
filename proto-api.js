@@ -39,6 +39,7 @@ const Profile = mongoose.models.Profile || mongoose.model('Profile', new mongoos
   snd: { type: Boolean, default: true },
   notifPrefs: { type: mongoose.Schema.Types.Mixed, default: {} },
   avatar: { data: Buffer, mime: String, path: String },
+  comp: { k: { type: String, default: '', maxlength: 20 }, n: { type: String, default: '', maxlength: 40 } },
   saved: [{ type: OID }],
 }));
 
@@ -89,6 +90,7 @@ function mount(app, sec, io, db) {
       id: uid, username: req.user.username, avatarUrl: req.user.avatarUrl || '', createdAt: req.user.createdAt,
       ...pub(pr), email: pr.email || '', phone: pr.phone || '', twofa: !!pr.twofa, alert: pr.alert !== false,
       msg: pr.msg || 'all', lang: pr.lang || 'fr', push: pr.push !== false, snd: pr.snd !== false,
+      comp: { k: pr.comp?.k || '', n: pr.comp?.n || '' },
       notifPrefs: pr.notifPrefs || {}, showOnline: req.user.settings?.privacy?.showOnlineStatus !== false,
       stats: { posts: posts.length, likes: posts.reduce((a, x) => a + (x.likesCount || 0), 0), followers, following },
     };
@@ -122,6 +124,7 @@ function mount(app, sec, io, db) {
       }
       for (const k of ['twofa', 'alert', 'push', 'snd']) if (b[k] !== undefined) set[k] = !!b[k];
       if (b.msg !== undefined) { if (!['all', 'fol', 'none'].includes(b.msg)) return res.status(400).json({ error: 'Valeur invalide.' }); set.msg = b.msg; }
+      if (b.comp && typeof b.comp === 'object') { const k = txt(b.comp.k, 20), n = txt(b.comp.n, 40); if (/^[a-z]{2,20}$/.test(k) && n) { set['comp.k'] = k; set['comp.n'] = n; } }
       if (b.lang !== undefined) set.lang = txt(b.lang, 5) || 'fr';
       if (b.notifPrefs && typeof b.notifPrefs === 'object') {
         const np = {}; for (const [k, v] of Object.entries(b.notifPrefs).slice(0, 20)) if (/^[a-z_]{2,20}$/.test(k)) np[k] = v ? 1 : 0;

@@ -28,10 +28,14 @@ addEventListener('submit', async (e) => {
     await api('POST', signup ? '/api/auth/register' : '/api/auth/login', { username, password });
     if (signup) { // le parcours d’accueil du design (choix du compagnon) continue normalement
       localStorage.removeItem('jx_users'); form.dataset.pass = '1'; await form.onsubmit({ preventDefault() {} }); delete form.dataset.pass;
+      try { const l = JSON.parse(localStorage.jx_comp); if (l?.k) api('PUT', '/api/me/profile', { comp: l }).catch(() => {}); } catch {}
     } else {
       // le compagnon choisi est rattaché au COMPTE (plus au navigateur) : on le restaure avant de recharger
       const pr = await api('GET', '/api/me/profile').catch(() => null);
-      if (pr?.comp?.k) localStorage.jx_comp = JSON.stringify({ k: pr.comp.k, n: pr.comp.n });
+      let loc = null; try { loc = JSON.parse(localStorage.jx_comp); } catch {}
+      const comp = pr?.comp?.k ? { k: pr.comp.k, n: pr.comp.n } : (loc?.k ? loc : { k: 'lapin', n: 'Lapin' }); // jamais de page avatar à la connexion
+      localStorage.jx_comp = JSON.stringify(comp);
+      if (!pr?.comp?.k) await api('PUT', '/api/me/profile', { comp }).catch(() => {});
       sessionStorage.jx_ok = '1'; location.reload();
     }
   } catch (err) { q('#jx-err').textContent = err.message; }
@@ -98,7 +102,7 @@ const inFrame = `(()=>{const api=parent.jxApi,me=parent.jxMe();
  async function load(id){if(id==='none')return;const st=stream();if(st)st.innerHTML=SK;let l;try{l=await api('GET','/api/conversations/'+id+'/messages?limit=50')}catch(e){done.delete(id);const s2=stream();if(s2){s2.innerHTML='<div class="jx-msg-err">Impossible de charger les messages ('+(e.message||'erreur')+')<button type="button">Réessayer</button></div>';s2.querySelector('button').onclick=()=>load(id)}return}const c=chats.find(x=>x.id===id);if(!c)return;c.messages=(Array.isArray(l)?l:l.messages||[]).filter(m=>m.type!=='expired'&&m.type!=='deleted'&&!m.expired&&!m.deleted).map(map).sort((a,b)=>a.at-b.at);done.add(id);if(currentChat()===c)paint();api('POST','/api/conversations/'+id+'/seen').catch(()=>{});c.unread=false;renderChats()}
  renderConversation=function(k){paint(k);const c=currentChat();if(c&&!done.has(c.id))load(c.id)};
  sendMessage=function(t){t=t.trim();if(!t)return;const c=currentChat();if(c.id==='none'){showToast('Ouvrez une discussion depuis la page Personnes.','info');return}api('POST','/api/conversations/'+c.id+'/messages',{content:t,type:'text',clientId:'n'+Date.now()+Math.random().toString(36).slice(2,8)}).then(()=>{send(t);c.preview=t;c.time=parent.jxHm(Date.now());renderChats()}).catch(e=>showToast(e.message,'info'))};
- window.jxPresence=(u,on)=>{let hit=false;chats.forEach(c=>{if(!c.isGroup&&c.uname===u){c.status=on?'En ligne':'Hors ligne';hit=true}});if(!hit)return;renderChats();const c=currentChat();if(c&&c.uname===u){const e=document.getElementById('currentChatStatus');if(e)e.textContent=c.status;window.jxDot&&window.jxDot()}};window.jxIncoming=m=>{const id=String(m.conversationId),c=chats.find(x=>x.id===id);if(!c)return sync();if(m.sender&&m.sender.username===me.username)return;if(done.has(id)||c===currentChat()){c.messages.push(map(m))}c.preview=m.content||'';c.time=parent.jxHm(m.createdAt||Date.now());if(c!==currentChat())c.unread=true;renderChats();if(c===currentChat()){paint(true);api('POST','/api/conversations/'+id+'/seen').catch(()=>{})}};
+ (()=>{const e=document.getElementById('currentChatStatus'),d=document.querySelector('.status-dot');if(!e||!d)return;const f=()=>{d.style.display=/^(En ligne|Active now)$/.test(e.textContent.trim())?'':'none'};new MutationObserver(f).observe(e,{childList:true,characterData:true,subtree:true});f()})();window.jxPresence=(u,on)=>{let hit=false;chats.forEach(c=>{if(!c.isGroup&&c.uname===u){c.status=on?'En ligne':'Hors ligne';hit=true}});if(!hit)return;renderChats();const c=currentChat();if(c&&c.uname===u){const e=document.getElementById('currentChatStatus');if(e)e.textContent=c.status;window.jxDot&&window.jxDot()}};window.jxIncoming=m=>{const id=String(m.conversationId),c=chats.find(x=>x.id===id);if(!c)return sync();if(m.sender&&m.sender.username===me.username)return;if(done.has(id)||c===currentChat()){c.messages.push(map(m))}c.preview=m.content||'';c.time=parent.jxHm(m.createdAt||Date.now());if(c!==currentChat())c.unread=true;renderChats();if(c===currentChat()){paint(true);api('POST','/api/conversations/'+id+'/seen').catch(()=>{})}};
  async function sync(tries){tries=tries||0;let l=null;try{l=await(parent.jxConvs||api('GET','/api/conversations'))}catch(e){}parent.jxConvs=null;
   if(!Array.isArray(l)){if(tries<3)return setTimeout(()=>sync(tries+1),1200*(tries+1));l=[]}
   const keep=activeChatId;
@@ -193,7 +197,7 @@ window.jxApi = api; window.jxMe = () => me; window.jxHm = hm;
     const clr = () => document.documentElement.classList.remove('jx-wait', 'jx-skip');
     if (p?.comp?.k && !local?.k && !sessionStorage.jx_cr) { sessionStorage.jx_cr = '1'; localStorage.jx_comp = JSON.stringify({ k: p.comp.k, n: p.comp.n }); location.reload(); }
     else if (local?.k && !p?.comp?.k) api('PUT', '/api/me/profile', { comp: local }).catch(() => {});
-    else if (!local?.k && !p?.comp?.k) clr();
+    else if (!local?.k && !p?.comp?.k) { const d = { k: 'lapin', n: 'Lapin' }; localStorage.jx_comp = JSON.stringify(d); if (!sessionStorage.jx_cr) { sessionStorage.jx_cr = '1'; location.reload(); } else clr(); }
   });
   
   api('GET', '/api/posts?limit=50').then((l) => { window.jxMine = l.filter((p) => p.author?.username === me.username && p.mediaType === 'image').map((p) => p.mediaUrl); }).catch(() => {});

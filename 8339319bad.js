@@ -16,7 +16,7 @@ let k=0;return()=>new Promise(res=>{const me=++k;M("chute",1);setTimeout(()=>{if
 addEventListener("DOMContentLoaded",()=>{const root=[...document.body.children].map(e=>e.shadowRoot).find(r=>r&&r.getElementById("scene"));
 const b=document.createElement("button");b.type="button";b.textContent="←";b.setAttribute("aria-label","Revenir au choix de l’avatar");
 b.style.cssText="position:absolute;left:14px;top:calc(14px + env(safe-area-inset-top,0px));z-index:50;width:42px;height:42px;border:0;border-radius:50%;background:#fff;color:#141414;box-shadow:0 4px 16px #0003;font-size:22px;cursor:pointer;pointer-events:auto;display:none";
-root.appendChild(b);b.onclick=()=>location.reload();let done=false;const choix=root.getElementById("choix"),form=root.querySelector("form");
-const upd=()=>b.style.display=!window.__savedName&&!done&&choix.classList.contains("off")?"block":"none";
+b.onclick=()=>location.reload();let done=false;const choix=root.getElementById("choix"),form=root.querySelector("form");
+const upd=()=>b.style.display="none";void(0)&&choix.classList.contains("off")?"block":"none";
 new MutationObserver(upd).observe(choix,{attributes:true,attributeFilter:["class"]});
 form.addEventListener("submit",()=>{if(form.querySelector("input").value.trim()){done=true;upd()}},true);upd()});

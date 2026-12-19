@@ -301,25 +301,106 @@
     }, true); }
 
   /* ============================================================
-     5) THÈME SOMBRE (bouton rond lune/soleil, choix mémorisé)
+     5) THÈME SOMBRE « nuit éclairée » : fond indigo lumineux, surfaces violines, bulles néon qui montent.
+        Aucun filtre sur les images : on repeint seulement les fonds clairs et les textes sombres.
      ============================================================ */
   const root = document.documentElement, framed = parent !== window;
-  if (framed) root.classList.add('jx-framed');
   const isDark = () => { try { return localStorage.jx_dark === '1'; } catch { return false; } };
-  const MEDIA = 'html.jx-dark img,html.jx-dark video,html.jx-dark canvas,html.jx-dark .jx-av,html.jx-dark .story-add,html.jx-dark iframe[src*="youtube"]{filter:invert(1) hue-rotate(180deg)}html.jx-dark .player-stage{background:#fff!important}';
-  const syncFrames = () => document.querySelectorAll('iframe').forEach((f) => {
-    try {
-      const d = f.contentDocument; if (!d || !d.documentElement) return;
-      d.documentElement.classList.add('jx-framed'); d.documentElement.classList.toggle('jx-dark', isDark());
-      if (!d.getElementById('jxDarkCss') && d.head) { const st = d.createElement('style'); st.id = 'jxDarkCss'; st.textContent = MEDIA; d.head.appendChild(st); }
-    } catch { /* iframe d'un autre site */ }
-  });
-  const apply = () => { root.classList.toggle('jx-dark', isDark()); const b = document.getElementById('jxDarkBtn'); if (b) { b.textContent = isDark() ? '☀️' : '🌙'; b.setAttribute('aria-label', isDark() ? 'Thème clair' : 'Thème sombre'); } syncFrames(); };
+  const DARK_CSS = [
+    'html.jx-dark{color-scheme:dark;--ink:#ecebff;--muted:#aeaadf;--subtle:#8c88c4;--line:rgba(167,139,250,.22);--wash:#23265c;--blue-soft:rgba(99,102,241,.22);',
+    '--color-bg:#181a3e;--color-surface:#23265c;--color-surface-2:#2b2e6a;--color-surface-3:#353979;--color-text:#ecebff;--color-text-muted:#aeaadf;--color-border:rgba(167,139,250,.22)}',
+    'html.jx-dark{background:radial-gradient(900px 520px at 50% 108%,rgba(168,85,247,.42),transparent 66%),radial-gradient(700px 420px at 92% -6%,rgba(59,130,246,.22),transparent 62%),radial-gradient(600px 400px at 0% 40%,rgba(139,92,246,.14),transparent 60%),linear-gradient(180deg,#15183d 0%,#1d1b4d 58%,#2b2062 100%) fixed!important}',
+    'html.jx-dark body{background:transparent!important;color:#ecebff}',
+    '.jx-d-clear{background-color:transparent!important}',
+    '.jx-d-surf{background-color:rgba(38,41,98,.88)!important}',
+    '.jx-d-surf2{background-color:rgba(52,56,122,.78)!important}',
+    '.jx-d-txt{color:#ecebff!important}.jx-d-mut{color:#aeaadf!important}',
+    '.jx-d-bd{border-color:rgba(167,139,250,.24)!important}',
+    'html.jx-dark ::placeholder{color:#8f8bc4!important}html.jx-dark input,html.jx-dark textarea{caret-color:#c4b5fd}',
+    'html.jx-dark ::-webkit-scrollbar-thumb{background:rgba(167,139,250,.35);border-radius:8px}',
+    'html.jx-dark .post-card,html.jx-dark .modal,html.jx-dark .account-menu{box-shadow:0 0 22px rgba(139,92,246,.18)!important}',
+  ].join('\n');
+  const num = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  const spread = (o) => Math.max(o.r, o.g, o.b) - Math.min(o.r, o.g, o.b);
+  const SKIP = /^(IMG|VIDEO|CANVAS|SVG|PATH|IFRAME|SCRIPT|STYLE|LINK|META|HEAD|BR|SOURCE|USE|CIRCLE|RECT|G|DEFS|LINE|POLYLINE|POLYGON)$/i;
+  const paintEl = (el, win) => {
+    if (el.nodeType !== 1 || SKIP.test(el.tagName) || el.id === 'jxDarkBtn' || el.closest('.jx-av,#jxBubbles')) return;
+    const cs = win.getComputedStyle(el); if (cs.display === 'none') return;
+    const bg = num(cs.backgroundColor), cl = el.classList;
+    if (bg && bg.a > 0.5 && Math.min(bg.r, bg.g, bg.b) >= 225 && spread(bg) <= 40) {
+      const r = el.getBoundingClientRect(), big = r.width > win.innerWidth * 0.6 && r.height > win.innerHeight * 0.5;
+      cl.add((big && cs.position !== 'fixed' && cs.position !== 'absolute') || el === el.ownerDocument.body ? 'jx-d-clear' : (Math.min(bg.r, bg.g, bg.b) >= 248 ? 'jx-d-surf' : 'jx-d-surf2'));
+    }
+    const tx = num(cs.color);
+    if (tx && tx.a > 0.4 && spread(tx) <= 70) {
+      const mx = Math.max(tx.r, tx.g, tx.b);
+      if (mx <= 100) cl.add('jx-d-txt'); else if (mx <= 175) cl.add('jx-d-mut');
+    }
+    if (cs.borderTopWidth !== '0px' || cs.borderBottomWidth !== '0px' || cs.borderLeftWidth !== '0px') {
+      const bc = num(cs.borderTopColor) || num(cs.borderBottomColor);
+      if (bc && bc.a > 0.05 && Math.min(bc.r, bc.g, bc.b) >= 190 && spread(bc) <= 50) cl.add('jx-d-bd');
+    }
+  };
+  const docs = new WeakMap();                                           // document -> { obs, style }
+  const paintTree = (n, win) => { if (n.nodeType !== 1) return; paintEl(n, win); const all = n.querySelectorAll('*'); let i = 0;
+    const step = () => { const end = Math.min(i + 300, all.length); for (; i < end; i++) paintEl(all[i], win); if (i < all.length) win.requestAnimationFrame(step); }; step(); };
+  const enable = (d) => {
+    const win = d.defaultView; if (!win || !d.documentElement || docs.has(d)) return;
+    const st = d.createElement('style'); st.id = 'jxDarkCss'; st.textContent = DARK_CSS; (d.head || d.documentElement).appendChild(st);
+    d.documentElement.classList.add('jx-dark');
+    const pending = new Set(); let t = 0;
+    const obs = new win.MutationObserver((list) => { list.forEach((m) => m.addedNodes.forEach((n) => pending.add(n))); if (!t) t = win.setTimeout(() => { t = 0; pending.forEach((n) => paintTree(n, win)); pending.clear(); }, 60); });
+    obs.observe(d.documentElement, { childList: true, subtree: true });
+    docs.set(d, { obs, st });
+    if (d.body) paintTree(d.body, win); else win.addEventListener('DOMContentLoaded', () => paintTree(d.body, win));
+    setTimeout(() => d.body && paintTree(d.body, win), 1500);            // 2e passe : contenus chargés après coup
+  };
+  const disable = (d) => {
+    const x = docs.get(d); d.documentElement.classList.remove('jx-dark'); if (!x) return;
+    x.obs.disconnect(); x.st.remove(); docs.delete(d);
+    d.querySelectorAll('.jx-d-clear,.jx-d-surf,.jx-d-surf2,.jx-d-txt,.jx-d-mut,.jx-d-bd').forEach((e) => e.classList.remove('jx-d-clear', 'jx-d-surf', 'jx-d-surf2', 'jx-d-txt', 'jx-d-mut', 'jx-d-bd'));
+  };
+  const syncDoc = (d) => { try { if (isDark()) enable(d); else disable(d); } catch { /* ignore */ } };
+  const syncFrames = () => document.querySelectorAll('iframe').forEach((f) => { try { const d = f.contentDocument; if (d && d.documentElement && d.readyState !== 'loading') syncDoc(d); } catch { /* autre site */ } });
+
+  /* bulles néon violettes : toutes petites, elles montent du bas vers le haut */
+  let bub = null;
+  const bubbles = (on) => {
+    if (!on) { if (bub) { cancelAnimationFrame(bub.raf); bub.cv.remove(); bub = null; } return; }
+    if (bub) return;
+    const cv = document.createElement('canvas'); cv.id = 'jxBubbles';
+    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:900';
+    document.body.appendChild(cv); const g = cv.getContext('2d'); let W = 0, H = 0;
+    const size = () => { const r = devicePixelRatio || 1; W = cv.width = innerWidth * r; H = cv.height = innerHeight * r; g.setTransform(r, 0, 0, r, 0, 0); W = innerWidth; H = innerHeight; };
+    size(); addEventListener('resize', size);
+    const COL = ['168,85,247', '192,132,252', '217,70,239', '139,92,246', '124,58,237'];
+    const mk = (init) => ({ x: Math.random() * W, y: init ? Math.random() * H : H + 10, r: .8 + Math.random() * 2.6, v: .25 + Math.random() * .8, ph: Math.random() * 6.28, sw: .3 + Math.random() * .9, c: COL[(Math.random() * COL.length) | 0], a: .35 + Math.random() * .55 });
+    const N = innerWidth < 760 ? 38 : 70, P = Array.from({ length: N }, () => mk(true)); let tt = 0;
+    const loop = () => {
+      g.clearRect(0, 0, W, H); tt += .016;
+      P.forEach((p, i) => {
+        p.y -= p.v; p.x += Math.sin(tt * p.sw + p.ph) * .35;
+        if (p.y < -12) P[i] = mk(false);
+        const fade = Math.min(1, p.y / (H * .35)) * p.a;                    // elles s'éteignent en montant
+        const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
+        gr.addColorStop(0, 'rgba(' + p.c + ',' + fade + ')'); gr.addColorStop(.25, 'rgba(' + p.c + ',' + fade * .55 + ')'); gr.addColorStop(1, 'rgba(' + p.c + ',0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, p.r * 5, 0, 6.283); g.fill();
+        g.fillStyle = 'rgba(245,225,255,' + fade + ')'; g.beginPath(); g.arc(p.x, p.y, p.r * .7, 0, 6.283); g.fill();
+      });
+      bub.raf = requestAnimationFrame(loop);
+    };
+    bub = { cv, raf: requestAnimationFrame(loop) };
+  };
+
+  const apply = () => {
+    syncDoc(document);
+    const b = document.getElementById('jxDarkBtn'); if (b) { b.textContent = isDark() ? '☀️' : '🌙'; b.setAttribute('aria-label', isDark() ? 'Thème clair' : 'Thème sombre'); }
+    if (!framed) { bubbles(isDark() && !!document.body); syncFrames(); }
+  };
   window.jxToggleDark = () => { try { localStorage.jx_dark = isDark() ? '0' : '1'; } catch { /* ignore */ } apply(); };
-  apply();
   if (!framed) {
     const mk = () => { if (document.getElementById('jxDarkBtn') || !document.body) return; const b = document.createElement('button'); b.id = 'jxDarkBtn'; b.type = 'button'; b.onclick = window.jxToggleDark; document.body.appendChild(b); apply(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mk); else mk();
     setInterval(syncFrames, 1000);
-  } else { addEventListener('storage', apply); setInterval(() => root.classList.toggle('jx-dark', isDark()), 1000); }
+  }                                                                       // dans une iframe : le document parent s'en charge
 })();

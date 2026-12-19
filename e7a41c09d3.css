@@ -223,12 +223,9 @@
 }
 @media (prefers-reduced-motion: reduce) { .post-card { animation: none; } .feed-scroll { scroll-behavior: auto; } }
 
-/* ===== Thème sombre ===== */
-html.jx-dark:not(.jx-framed) { filter: invert(1) hue-rotate(180deg); background: #fff; }
-html.jx-dark img, html.jx-dark video, html.jx-dark canvas, html.jx-dark .jx-av, html.jx-dark .story-add, html.jx-dark iframe[src*="youtube"],
-html.jx-dark #jxDarkBtn { filter: invert(1) hue-rotate(180deg); }
-html.jx-dark .player-stage { background: #fff !important; }
-#jxDarkBtn { position: fixed; right: 14px; bottom: 88px; z-index: 2400; width: 46px; height: 46px; border: 0; border-radius: 50%; background: #fff;
-  box-shadow: 0 4px 16px rgba(20, 30, 50, .28); font-size: 22px; cursor: pointer; display: grid; place-items: center; transition: transform .2s; }
+/* ===== Thème sombre : bouton (les couleurs sont appliquées par e7a41c09d3.js, sans inversion des images) ===== */
+#jxDarkBtn { position: fixed; right: 14px; bottom: 88px; z-index: 2600; width: 46px; height: 46px; border: 0; border-radius: 50%; background: #fff;
+  box-shadow: 0 4px 16px rgba(20, 30, 50, .28); font-size: 22px; cursor: pointer; display: grid; place-items: center; transition: transform .2s, box-shadow .3s; }
 #jxDarkBtn:hover { transform: scale(1.1) rotate(-12deg); }
+html.jx-dark #jxDarkBtn { background: #2d2a66; box-shadow: 0 0 18px rgba(168, 85, 247, .7); }
 @media (min-width: 761px) { #jxDarkBtn { bottom: 24px; } }

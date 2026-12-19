@@ -299,4 +299,27 @@
       if (Math.abs(y - last) > 2) b.classList.add('jx-hide'); last = y;
       clearTimeout(t); t = setTimeout(() => b.classList.remove('jx-hide'), 220);
     }, true); }
+
+  /* ============================================================
+     5) THÈME SOMBRE (bouton rond lune/soleil, choix mémorisé)
+     ============================================================ */
+  const root = document.documentElement, framed = parent !== window;
+  if (framed) root.classList.add('jx-framed');
+  const isDark = () => { try { return localStorage.jx_dark === '1'; } catch { return false; } };
+  const MEDIA = 'html.jx-dark img,html.jx-dark video,html.jx-dark canvas,html.jx-dark .jx-av,html.jx-dark .story-add,html.jx-dark iframe[src*="youtube"]{filter:invert(1) hue-rotate(180deg)}html.jx-dark .player-stage{background:#fff!important}';
+  const syncFrames = () => document.querySelectorAll('iframe').forEach((f) => {
+    try {
+      const d = f.contentDocument; if (!d || !d.documentElement) return;
+      d.documentElement.classList.add('jx-framed'); d.documentElement.classList.toggle('jx-dark', isDark());
+      if (!d.getElementById('jxDarkCss') && d.head) { const st = d.createElement('style'); st.id = 'jxDarkCss'; st.textContent = MEDIA; d.head.appendChild(st); }
+    } catch { /* iframe d'un autre site */ }
+  });
+  const apply = () => { root.classList.toggle('jx-dark', isDark()); const b = document.getElementById('jxDarkBtn'); if (b) { b.textContent = isDark() ? '☀️' : '🌙'; b.setAttribute('aria-label', isDark() ? 'Thème clair' : 'Thème sombre'); } syncFrames(); };
+  window.jxToggleDark = () => { try { localStorage.jx_dark = isDark() ? '0' : '1'; } catch { /* ignore */ } apply(); };
+  apply();
+  if (!framed) {
+    const mk = () => { if (document.getElementById('jxDarkBtn') || !document.body) return; const b = document.createElement('button'); b.id = 'jxDarkBtn'; b.type = 'button'; b.onclick = window.jxToggleDark; document.body.appendChild(b); apply(); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mk); else mk();
+    setInterval(syncFrames, 1000);
+  } else { addEventListener('storage', apply); setInterval(() => root.classList.toggle('jx-dark', isDark()), 1000); }
 })();

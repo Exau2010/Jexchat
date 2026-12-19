@@ -1211,7 +1211,7 @@
     async function shareVideo(video) {
       if (!video) return;
       const url = `${location.origin}${location.pathname}?video=${encodeURIComponent(video.id)}`;
-      if (window.parent && parent !== window && parent.jxShare) { parent.jxShare({ title: video.title, text: video.title, url }); return; }
+      if (window.parent && parent !== window && parent.jxShare) { parent.jxShare({ title: '🎬 ' + video.title, text: video.channel ? 'Vidéo de ' + video.channel : '', image: video.image || ('https://i.ytimg.com/vi/' + video.id + '/hqdefault.jpg'), url }); return; }
       try {
         if (navigator.share) {
           await navigator.share({ title: video.title, text: video.title, url });

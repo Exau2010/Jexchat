@@ -45,6 +45,7 @@
       storyStrip.appendChild(add);
 
       stories.forEach((story, index) => {
+        if (story.hide) return; // une carte par utilisateur : ses stories s'enchaînent dans le lecteur
         const card = document.createElement("button");
         card.type = "button";
         card.className = "story-card";

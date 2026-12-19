@@ -23,12 +23,12 @@ const st=d.createElement("style");st.textContent=`.message-bubble{cursor:pointer
 let reply=null,bar=null,pending=null;
 const chat=()=>d.getElementById("currentChatName")?.textContent||"",key=r=>chat()+"|"+(r.dataset.k||(r.dataset.k=(r.querySelector("time")?.textContent||"")+"|"+(r.dataset.messageText||r.textContent.trim().slice(0,80))));
 const text=r=>r.querySelector(".message-bubble")?.textContent||r.textContent.trim();
-const clear=()=>{reply=null;bar?.remove();bar=null};
+const clear=()=>{reply=null;w.jxReplyTo=null;bar?.remove();bar=null};const jq=r=>{try{const c=w.currentChat(),x=c.messages[[...d.querySelectorAll(".message-row")].indexOf(r)];return x&&x.reply||""}catch(e){return""}};
 function paint(){const rows=[...d.querySelectorAll(".message-row")];if(pending){const r=rows.filter(x=>x.classList.contains("own")).pop();if(r&&text(r)===pending.t){(M[key(r)]||={}).q=pending.q;pending=null;save()}}
  let pin=null;rows.forEach(r=>{const m=M[key(r)]||{},b=r.querySelector(".message-bubble,.file-bubble,.photo-grid");if(!b)return;
   if(m.gone){if(!r.classList.contains("jm-gone")){r.classList.add("jm-gone");b.textContent="Message supprimé"}r.querySelectorAll(".jm-re,.jm-q").forEach(x=>x.remove());return}
   const put=(c,t,where)=>{let n=r.querySelector("."+c);if(!t){n?.remove();return}if(!n){n=d.createElement("div");n.className=c;b.insertAdjacentElement(where,n)}if(n.textContent!==t)n.textContent=t};
-  put("jm-q",m.q,"beforebegin");put("jm-re",m.r,"afterend");if(m.pin)pin=r});
+  put("jm-q",m.q||jq(r),"beforebegin");put("jm-re",m.r,"afterend");if(m.pin)pin=r});
  const host=rows[0]?.parentNode;let p=d.querySelector(".jm-pin");if(!pin){p?.remove();return}if(!p){p=d.createElement("div");p.className="jm-pin";host.prepend(p)}const t="📌 "+text(pin).slice(0,70);if(p.textContent!==t)p.textContent=t;p.onclick=()=>pin.scrollIntoView({behavior:"smooth",block:"center"})}
 function menu(r){const own=r.classList.contains("own"),m=M[key(r)]||={},o=d.createElement("div");o.className="jm-bg";
  o.innerHTML=`<div class="jm"><div class="jm-r">${["❤️","👍","😂","😮","😢","🙏"].map(x=>`<button type="button" data-r="${x}">${x}</button>`).join("")}</div><div class="jm-a"><button type="button" data-a="rep">↩️  Répondre</button><button type="button" data-a="pin">📌  ${m.pin?"Désépingler":"Épingler"}</button><button type="button" data-a="copy">📋  Copier</button>${own?'<button type="button" class="del" data-a="del">🗑️  Supprimer</button>':""}</div></div>`;
@@ -37,9 +37,9 @@ function menu(r){const own=r.classList.contains("own"),m=M[key(r)]||={},o=d.crea
   else if(a==="pin"){const on=!m.pin;Object.keys(M).forEach(k=>{if(k.startsWith(chat()+"|"))M[k].pin=false});m.pin=on}
   else if(a==="copy")w.navigator.clipboard?.writeText(text(r)).catch(()=>{});
   else if(a==="del"){m.gone=true;m.pin=false}
-  else if(a==="rep"){clear();reply=text(r).slice(0,80);bar=d.createElement("div");bar.className="jm-rep";bar.textContent="↩️ "+reply+"  ✕";bar.onclick=clear;form.parentNode.insertBefore(bar,form);input.focus()}
+  else if(a==="rep"){clear();reply=text(r).slice(0,80);try{const c=w.currentChat(),tm=c.messages[[...d.querySelectorAll(".message-row")].indexOf(r)];w.jxReplyTo=tm&&tm.id?{id:tm.id,q:reply}:null}catch(e){}bar=d.createElement("div");bar.className="jm-rep";bar.textContent="↩️ "+reply+"  ✕";bar.onclick=clear;form.parentNode.insertBefore(bar,form);input.focus()}
   save();o.remove();paint()};d.body.appendChild(o)}
 d.addEventListener("click",e=>{const b=e.target.closest(".message-bubble,.file-bubble"),r=b?.closest(".message-row");if(r&&!r.classList.contains("jm-gone")&&!e.target.closest("button,a"))menu(r)});
-form.addEventListener("submit",()=>{const t=input.value.trim();if(reply&&t){pending={t,q:reply};clear()}},true);
+form.addEventListener("submit",()=>{const t=input.value.trim();if(reply&&t){pending={t,q:reply};w.jxReplyNext=w.jxReplyTo;clear()}},true);
 let q=0;new w.MutationObserver(()=>{if(!q)q=w.setTimeout(()=>{q=0;paint()},30)}).observe(list,{childList:true,subtree:true});paint()};
 jxFr(document);
